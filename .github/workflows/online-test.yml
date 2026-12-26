@@ -17,7 +17,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: pip install playwright && playwright install --with-deps chromium
-      - env: { WHO: '${{ matrix.who }}', RUN: '${{ github.run_number }}', INPUT: '${{ inputs.url }}' }
+      - env: { WHO: '${{ matrix.who }}', RUN: '${{ github.run_number }}x${{ github.run_attempt }}', INPUT: '${{ inputs.url }}' }
         run: |
           echo "This machine's address on the internet: $(curl -s https://api.ipify.org)"
           export URL="${INPUT:-$(cat test/address.txt)}"
