@@ -1,3 +1,4 @@
+import re
 """One of two players for the test of the real online game.  WHO=A|B  RUN=any-shared-word  URL=https://...  python live.py
 Run A and B at the same time on two different machines. They find each other through the game itself."""
 import os, sys, time, json
@@ -21,10 +22,12 @@ with sync_playwright() as pw:
     def lst():
         if p.evaluate("document.getElementById('mp').hidden"): p.click('#mMulti')
         p.click('[data-v=list]'); p.wait_for_selector('.srv button')
-    def name(n): p.fill('#mpName', n); p.dispatch_event('#mpName', 'change')
+    def name(n):
+        r = p.evaluate("async n=>{const r=await game.account.claim(n);game.account.close();return r}", re.sub(r'[^A-Za-z0-9_-]', '_', n)[:16])
+        if not r.get('ok'): print('name', n, r.get('text'))
     def join(i): lst(); p.wait_for_selector(f'[data-id="{i}"]'); p.click(f'[data-id="{i}"]'); return see('game.online.on', 30)
     def leave(): p.evaluate('game.online.leave()'); p.wait_for_function('!game.online.on'); p.wait_for_selector('#mMulti', state='visible')
-    r = p.goto(URL, wait_until='load'); p.wait_for_function('window.game&&!document.getElementById("load")'); p.evaluate(FAST); ok('the game opens from its public link', r.ok, p.url)
+    r = p.goto(URL, wait_until='load'); p.wait_for_function('window.game&&!document.getElementById("load")'); p.evaluate(FAST); name(ME); ok('the game opens from its public link', r.ok, p.url)
     ok('the page is secure', p.evaluate('location.protocol') == 'https:' or '127.0.0.1' in URL)
     lst(); t = p.inner_text('.mpMain'); ok('the three public servers are listed', all(f'Public Server {k}' in t for k in (1, 2, 3)) and '/20 players' in t); name(ME); p.screenshot(path=f'shots/{WHO}-servers.png')
     ok('joined Public Server 1', join('public-1')); ok('the other player is here', see(f"!!{OTHER}('{YOU}')", 240), YOU)

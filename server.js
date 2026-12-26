@@ -2357,7 +2357,7 @@ var require_websocket = __commonJS({
     var net = require("net");
     var querystring = require("querystring");
     var tls = require("tls");
-    var { randomBytes, createHash } = require("crypto");
+    var { randomBytes: randomBytes2, createHash: createHash2 } = require("crypto");
     var { Duplex, Readable } = require("stream");
     var { URL: URL2 } = require("url");
     var PerMessageDeflate2 = require_permessage_deflate();
@@ -2911,7 +2911,7 @@ var require_websocket = __commonJS({
         }
       }
       const defaultPort = isSecure ? 443 : 80;
-      const key = randomBytes(16).toString("base64");
+      const key = randomBytes2(16).toString("base64");
       const request = isSecure ? https.request : http2.request;
       const protocolSet = /* @__PURE__ */ new Set();
       let perMessageDeflate;
@@ -3064,7 +3064,7 @@ var require_websocket = __commonJS({
           abortHandshake(websocket, socket, "Invalid Upgrade header");
           return;
         }
-        const digest = createHash("sha1").update(key + GUID).digest("base64");
+        const digest = createHash2("sha1").update(key + GUID).digest("base64");
         if (res.headers["sec-websocket-accept"] !== digest) {
           abortHandshake(websocket, socket, "Invalid Sec-WebSocket-Accept header");
           return;
@@ -3449,7 +3449,7 @@ var require_websocket_server = __commonJS({
     var EventEmitter = require("events");
     var http2 = require("http");
     var { Duplex } = require("stream");
-    var { createHash } = require("crypto");
+    var { createHash: createHash2 } = require("crypto");
     var extension2 = require_extension();
     var PerMessageDeflate2 = require_permessage_deflate();
     var subprotocol2 = require_subprotocol();
@@ -3763,7 +3763,7 @@ var require_websocket_server = __commonJS({
           );
         }
         if (this._state > RUNNING) return abortHandshake(socket, 503);
-        const digest = createHash("sha1").update(key + GUID).digest("base64");
+        const digest = createHash2("sha1").update(key + GUID).digest("base64");
         const headers = [
           "HTTP/1.1 101 Switching Protocols",
           "Upgrade: websocket",
@@ -3852,10 +3852,10 @@ var require_websocket_server = __commonJS({
 
 // server/server.js
 var import_node_http = __toESM(require("node:http"));
-var import_node_fs = __toESM(require("node:fs"));
-var import_node_path = __toESM(require("node:path"));
+var import_node_fs2 = __toESM(require("node:fs"));
+var import_node_path2 = __toESM(require("node:path"));
 var import_node_zlib = __toESM(require("node:zlib"));
-var import_node_crypto2 = require("node:crypto");
+var import_node_crypto3 = require("node:crypto");
 
 // node_modules/ws/wrapper.mjs
 var import_stream = __toESM(require_stream(), 1);
@@ -4108,7 +4108,7 @@ var A = null;
 var race = () => A ||= make(RACE, MXF);
 
 // src/net/rules.js
-var PROTOCOL = 1;
+var PROTOCOL = 2;
 var AUTO_CAP = 20;
 var CAP_MIN = 2;
 var CAP_MAX = 30;
@@ -4193,7 +4193,12 @@ var RACERS = ["R. Kowalski", "D. Okafor", "M. Lindqvist", "T. Alvarez", "J. Whit
 var BIKES = ["crf450r", "yz450f", "kx450", "ktm450", "rmz450"];
 var RACE_CARS = ["c5", "supra", "r34", "rx7", "challenger", "p993", "m3e30", "gt500", "s13", "evo5", "nsx", "m3e46", "evo9", "e55", "srt10"];
 var COATS = ["#c20d12", "#0d3fae", "#eceeed", "#ee5a08", "#0c7a38", "#5a1a9c", "#0c0d10", "#a4a8ad", "#6b7d2a", "#1a9fb0"];
-var CARS = ["c5", "supra", "r34", "rx7", "challenger", "p993", "m3e30", "gt500", "s13", "evo5", "miata", "nsx", "m3e46", "evo9", "e55", "light92", "light04", "raptor", "srt10", "silverado", "tacoma", "jeep", "tahoe", "x5", "g500", "ssilv", "impala", "crf450r", "yz450f", "kx450", "ktm450", "rmz450"];
+var CARS = ["c5", "supra", "r34", "rx7", "challenger", "p993", "m3e30", "gt500", "s13", "evo5", "miata", "nsx", "m3e46", "evo9", "e55", "light92", "light04", "raptor", "srt10", "silverado", "tacoma", "jeep", "tahoe", "x5", "g500", "ssilv", "impala", "crf450r", "yz450f", "kx450", "ktm450", "rmz450", "regera"];
+var ADMIN_CARS = ["regera"];
+var ADMIN_SLOTS = ["armor", "turret", "armfin"];
+var ARMABLE = ["light92", "light04", "raptor", "srt10", "silverado", "tacoma", "ssilv", "jeep", "tahoe", "x5", "g500"];
+var adminOnly = (id, cfg) => ADMIN_CARS.includes(id) || !!cfg && ADMIN_SLOTS.some((k) => k in cfg && cfg[k] !== "none" && cfg[k] !== "stock" && k !== "armfin");
+var GUN = { rate: 9, reach: 420, y: [-3.2, 3.2], p: [-0.3, 1] };
 var cleanName = (s, max = 18, or = "Driver") => {
   s = String(s ?? "").normalize("NFKC").replace(/[^\p{L}\p{N} _.'!&#+-]/gu, "").replace(/\s+/g, " ").trim().slice(0, max).trim();
   return s.length < 2 || /(f+u+c+k|s+h+i+t|n+i+g+g|f+a+g+g?o?t|c+u+n+t|r+e+t+a+r+d|n+a+z+i|h+i+t+l+e+r|r+a+p+e|p+e+n+i+s|v+a+g+i+n)/i.test(s.replace(/[^\p{L}\p{N}]/gu, "").replace(/0/g, "o").replace(/1/g, "i").replace(/3/g, "e")) ? or : s;
@@ -4201,7 +4206,7 @@ var cleanName = (s, max = 18, or = "Driver") => {
 var ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 var CODE_LEN = 6;
 var cleanCode = (s) => String(s ?? "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 12);
-var WHY = { full: "That server is full.", gone: "That server is no longer open.", code: "No server has that code. Check it and try again.", version: "The game has been updated. Reload the page to play online.", banned: "The owner removed you from this server.", slow: "Too many tries. Wait a minute and try again.", owner: "Only the owner of this server can change that.", many: "You already have a server open. Close it first.", busy: "There are too many servers open right now. Join one instead.", racefull: "That race is full.", bikes: "That race is for dirt bikes only. Switch to a dirt bike in the garage first.", racegone: "That race has already started.", raceon: "There is already a race on that course.", inrace: "You are already in a race.", bad: "That did not work. Try again.", dup: "You are already in this server from another window." };
+var WHY = { name: "Pick a username first.", admin: "Only the frog account can use that.", full: "That server is full.", gone: "That server is no longer open.", code: "No server has that code. Check it and try again.", version: "The game has been updated. Reload the page to play online.", banned: "The owner removed you from this server.", slow: "Too many tries. Wait a minute and try again.", owner: "Only the owner of this server can change that.", many: "You already have a server open. Close it first.", busy: "There are too many servers open right now. Join one instead.", racefull: "That race is full.", bikes: "That race is for dirt bikes only. Switch to a dirt bike in the garage first.", racegone: "That race has already started.", raceon: "There is already a race on that course.", inrace: "You are already in a race.", bad: "That did not work. Try again.", dup: "You are already in this server from another window." };
 
 // src/net/dragway.js
 var DW = { x: 384, z: 186, len: 402.336, half: 9, lane: 4.4, run: 236, name: "Lakeview Dragway" };
@@ -9832,8 +9837,8 @@ var Loader = class {
     this.withCredentials = value;
     return this;
   }
-  setPath(path3) {
-    this.path = path3;
+  setPath(path4) {
+    this.path = path4;
     return this;
   }
   setResourcePath(resourcePath) {
@@ -9859,10 +9864,10 @@ var _trackRe = new RegExp(
 );
 var _supportedObjectNames = ["material", "materials", "bones", "map"];
 var Composite = class {
-  constructor(targetGroup, path3, optionalParsedPath) {
-    const parsedPath = optionalParsedPath || PropertyBinding.parseTrackName(path3);
+  constructor(targetGroup, path4, optionalParsedPath) {
+    const parsedPath = optionalParsedPath || PropertyBinding.parseTrackName(path4);
     this._targetGroup = targetGroup;
-    this._bindings = targetGroup.subscribe_(path3, parsedPath);
+    this._bindings = targetGroup.subscribe_(path4, parsedPath);
   }
   getValue(array, offset) {
     this.bind();
@@ -9889,19 +9894,19 @@ var Composite = class {
   }
 };
 var PropertyBinding = class _PropertyBinding {
-  constructor(rootNode, path3, parsedPath) {
-    this.path = path3;
-    this.parsedPath = parsedPath || _PropertyBinding.parseTrackName(path3);
+  constructor(rootNode, path4, parsedPath) {
+    this.path = path4;
+    this.parsedPath = parsedPath || _PropertyBinding.parseTrackName(path4);
     this.node = _PropertyBinding.findNode(rootNode, this.parsedPath.nodeName);
     this.rootNode = rootNode;
     this.getValue = this._getValue_unbound;
     this.setValue = this._setValue_unbound;
   }
-  static create(root, path3, parsedPath) {
+  static create(root, path4, parsedPath) {
     if (!(root && root.isAnimationObjectGroup)) {
-      return new _PropertyBinding(root, path3, parsedPath);
+      return new _PropertyBinding(root, path4, parsedPath);
     } else {
-      return new _PropertyBinding.Composite(root, path3, parsedPath);
+      return new _PropertyBinding.Composite(root, path4, parsedPath);
     }
   }
   /**
@@ -10567,27 +10572,39 @@ var Room = class {
     for (const p of this.players.values()) if (p !== but && p.ws) p.raw(s);
   }
   add(c) {
-    const old = [...this.players.values()].find((p2) => p2.token === c.token);
+    const old = [...this.players.values()].find((p2) => p2.uid === c.uid);
     if (old) {
       if (old.ws) return c.no("dup");
       this.attach(old, c);
       this.all({ t: "back", id: old.id }, old);
       return old;
     }
-    if (this.banned.has(c.token)) return c.no("banned");
+    if (!c.uid || !c.name) return c.no("name");
+    if (this.banned.has(c.uid)) return c.no("banned");
     if (this.players.size >= this.cap) return c.no("full");
     let id = 1;
     while (this.players.has(id)) id++;
-    const p = new Player(id, c.token, this);
+    const p = new Player(id, c.uid, this);
     p.name = c.name;
-    const same = [...this.players.values()].map((q) => q.name.toLowerCase());
-    for (let i = 2; same.includes(p.name.toLowerCase()); i++) p.name = `${c.name.slice(0, 14)} ${i}`;
-    p.owner = !this.auto && c.token === this.ownerToken;
+    p.admin = c.admin;
+    p.owner = !this.auto && c.uid === this.ownerId;
     if (p.owner) this.ownerName = p.name;
     this.players.set(id, p);
     this.attach(p, c);
     this.all({ t: "in", p: p.card() }, p);
     return p;
+  }
+  rename(p, name) {
+    p.name = name;
+    if (p.owner) this.ownerName = name;
+    for (const r of this.races.values()) {
+      if (r.by === p.id) r.byName = name;
+      const q = r.runners.get(p.id);
+      if (q) q.name = name;
+    }
+    for (const q of [...this.drag.lanes, ...this.drag.run]) if (q && q.id === p.id) q.name = name;
+    this.all({ t: "name", id: p.id, name });
+    for (const r of this.races.values()) if (r.state !== "over") r.tell();
   }
   attach(p, c) {
     p.ws = c.ws;
@@ -10596,7 +10613,7 @@ var Room = class {
     p.heard = Date.now();
     c.player = p;
     c.room = this;
-    p.send({ t: "joined", you: p.id, owner: p.owner ? 1 : 0, room: { ...this.info(), code: this.kind === "private" ? this.code : null }, w: this.world(), now: Date.now(), set: p.owner ? this.set : null, players: [...this.players.values()].filter((q) => q !== p).map((q) => q.card(1)), boats: this.harbor.state(), races: [...this.races.values()].map((r2) => r2.card()) });
+    p.send({ t: "joined", you: p.id, admin: p.admin ? 1 : 0, name: p.name, owner: p.owner ? 1 : 0, room: { ...this.info(), code: this.kind === "private" ? this.code : null }, w: this.world(), now: Date.now(), set: p.owner ? this.set : null, players: [...this.players.values()].filter((q) => q !== p).map((q) => q.card(1)), boats: this.harbor.state(), races: [...this.races.values()].map((r2) => r2.card()) });
     const r = p.race && this.races.get(p.race);
     if (r) r.back(p);
     if (this.drag.lanes.some(Boolean)) p.send(this.drag.card());
@@ -10624,7 +10641,8 @@ var Room = class {
     const q = this.players.get(id);
     if (this.auto || !p.owner) return p.no("owner");
     if (!q || q === p) return p.no("bad");
-    this.banned.add(q.token);
+    if (q.admin) return p.no("bad");
+    this.banned.add(q.uid);
     q.send({ t: "kicked" });
     this.remove(q, "kick");
     this.dirty = 1;
@@ -10653,6 +10671,11 @@ var Room = class {
         return this.edit(p, m);
       case "car": {
         if (!CARS.includes(m.id) || typeof m.cfg !== "object" || !m.cfg || JSON.stringify(m.cfg).length > 6e3) return p.no("bad");
+        if (adminOnly(m.id, m.cfg) && !p.admin) {
+          p.refused = (p.refused || 0) + 1;
+          return p.no("admin");
+        }
+        p.gun = p.admin && ARMABLE.includes(m.id) && m.cfg.armor === "heavy" && m.cfg.turret === "m2" ? { n: 6, t: Date.now() } : null;
         p.car = { id: m.id, cfg: m.cfg };
         p.dmg = null;
         p.dirt = null;
@@ -10677,6 +10700,52 @@ var Room = class {
         if (d.hits.length > 40) d.hits.shift();
         for (const i of h.off) d.off.add(i);
         return this.near(p, { t: "hit", id: p.id, ...h }, 1e9);
+      }
+      // the roof gun: only from a truck the server knows has one, no faster than it can fire
+      case "gun": {
+        const G = p.gun, now = Date.now();
+        if (!G || !Number.isFinite(m.y) || !Number.isFinite(m.p)) return;
+        G.n = Math.min(8, G.n + (now - G.t) / 1e3 * (GUN.rate + 1));
+        G.t = now;
+        const s = [];
+        for (const h of Array.isArray(m.s) ? m.s.slice(0, 5) : []) {
+          if (G.n < 1) break;
+          if (!Array.isArray(h) || h.length !== 4 || !h.every(Number.isFinite) || !p.st || Math.hypot(h[0] - p.st.x, h[2] - p.st.z) > GUN.reach + 30) continue;
+          G.n--;
+          G.left = Math.min(12, (G.left || 0) + 1);
+          s.push(h.map((v) => +v.toFixed(2)));
+        }
+        G.on = m.on ? 1 : 0;
+        return this.near(p, { t: "gun", id: p.id, on: G.on, y: +m.y.toFixed(3), p: +Math.max(GUN.p[0], Math.min(GUN.p[1], m.p)).toFixed(3), ...s.length ? { s } : {} }, 900);
+      }
+      case "shot": {
+        const G = p.gun, v3 = (a, k) => Array.isArray(a) && a.length === 3 && a.every((v) => Number.isFinite(v) && Math.abs(v) < k);
+        if (!G || !(G.left >= 1) || !p.st || !v3(m.p, 9) || !v3(m.d, 1.01)) return;
+        let q = this.players.get(m.to), e = 0, st = q?.st;
+        if (!q) for (const r of this.races.values()) {
+          const b = r.bots.get(m.to);
+          if (b && b.st) {
+            e = m.to;
+            st = b.st;
+            q = this.players.get(r.host);
+          }
+        }
+        if (!q || q === p && !e || !st || Math.hypot(p.st.x - st.x, p.st.z - st.z) > GUN.reach + 20) return;
+        G.left--;
+        if (!e) q.shotAt = Date.now();
+        p.hitsMade = (p.hitsMade || 0) + 1;
+        return q.send({ t: "shot", id: p.id, p: m.p, d: m.d, ...e ? { e } : {} });
+      }
+      // a car says it is burning, or has blown up. Only one that was really shot, or stood beside one that blew up, can
+      case "burn":
+        if (Date.now() - (p.shotAt || 0) > 6e4) return;
+        return this.near(p, { t: "burn", id: p.id, on: m.on ? 1 : 0 }, 900);
+      case "boom": {
+        const now = Date.now();
+        if (now - (p.shotAt || 0) > 6e4 || now - (p.boomAt || 0) < 3e3 || !p.st) return;
+        p.boomAt = now;
+        for (const q of this.players.values()) if (q !== p && q.st && Math.hypot(q.st.x - p.st.x, q.st.z - p.st.z) < 14) q.shotAt = now;
+        return this.near(p, { t: "boom", id: p.id }, 1200);
       }
       case "tow": {
         const q = this.players.get(m.to);
@@ -10834,8 +10903,8 @@ var Room = class {
     for (const p of this.players.values()) {
       if (!p.ws || p.ws.bufferedAmount > 2e5) continue;
       const L = [];
-      for (const [id, e, who] of E) {
-        if (who === p || !who && this.races.get(e.race)?.host === p.id) continue;
+      for (const [id, e, who2] of E) {
+        if (who2 === p || !who2 && this.races.get(e.race)?.host === p.id) continue;
         const d = p.st ? Math.hypot(p.st.x - e.st.x, p.st.z - e.st.z) : 9e9, every = d < 260 ? 1 : d < 700 ? 4 : 12;
         if ((this.n + id) % every) continue;
         if (!e.fresh && every === 1 && now - e.st.at > 400 && this.n % 10) continue;
@@ -10866,8 +10935,8 @@ var head = (now, n, b = Buffer.allocUnsafe(6)) => {
   return b;
 };
 var Player = class {
-  constructor(id, token, room) {
-    Object.assign(this, { id, token, room, car: null, dmg: null, dirt: null, st: null, race: 0, ver: 0 });
+  constructor(id, uid, room) {
+    Object.assign(this, { id, uid, room, admin: false, car: null, dmg: null, dirt: null, st: null, race: 0, ver: 0 });
   }
   raw(s) {
     if (this.ws && this.ws.readyState === 1) this.ws.send(s);
@@ -10879,7 +10948,7 @@ var Player = class {
     this.send({ t: "no", why, text: WHY[why] });
   }
   card(full) {
-    return { id: this.id, name: this.name, owner: this.owner ? 1 : 0, car: this.car, ver: this.ver, race: this.race, away: this.ws ? 0 : 1, ...full ? { dmg: this.dmg && { hits: this.dmg.hits, off: [...this.dmg.off] }, dirt: this.dirt } : {} };
+    return { id: this.id, name: this.name, admin: this.admin ? 1 : 0, owner: this.owner ? 1 : 0, car: this.car, ver: this.ver, race: this.race, away: this.ws ? 0 : 1, ...full ? { dmg: this.dmg && { hits: this.dmg.hits, off: [...this.dmg.off] }, dirt: this.dirt } : {} };
   }
 };
 var Strip = class {
@@ -11177,22 +11246,276 @@ var Race = class {
   }
 };
 
+// server/accounts.js
+var import_node_fs = __toESM(require("node:fs"));
+var import_node_path = __toESM(require("node:path"));
+var import_node_crypto2 = require("node:crypto");
+
+// src/net/names.js
+var NAME_MIN = 3;
+var NAME_MAX = 16;
+var ADMIN = "frog";
+var LEET = { 0: "o", 1: "i", 3: "e", 4: "a", 5: "s", 7: "t", 8: "b", 9: "g" };
+var nameKey = (s) => String(s).toLowerCase().replace(/[_-]/g, "").replace(/0/g, "o").replace(/[1l]/g, "i");
+var read = (s) => String(s).toLowerCase().replace(/[_-]/g, "").replace(/[0-9]/g, (c) => LEET[c] ?? c);
+var bare = (s) => String(s).toLowerCase().replace(/[^a-z]/g, "");
+var RUDE = /f+u+c+k|f+u+k+e*r|s+h+i+t(?!ak|ake)|n+i+g+(?:e+r|a|g)|f+a+g+(?:o+t|s?$)|c+u+n+t|r+e+t+a+r+d|n+a+z+i|h+i+t+l+e+r|(?<![gdt]|sc|t)r+a+p+(?:e(?!z)|ist)|p+e+n+i+s|v+a+g+i+n|b+i+t+c+h|w+h+o+r+e|s+l+u+t(?!s?ky)|p+u+s+s+y|a+s+s+h+o+l|d+i+c+k(?!en|ins)|(?<!pea|han|bab|hay|gam|shuttle)c+o+c+k(?!tail|pit|er|atoo|roach)|(?<!s|to|r)p+e+d+o(?!m)|p+o+r+n|j+i+z+z|k+i+k+e|c+h+i+n+k|t+r+a+n+n+y|(?<!ra|rac|ty|co)c+o+o+n(?!ey)|k+k+k|m+o+l+e+s+t|w+a+n+k|t+w+a+t|b+o+o+b|d+i+l+d+o|h+e+i+l|k+y+s$|r+a+c+i+s+t/;
+var POWER = /admin|administrator|moderator|^mods?$|^gm$|gamemaster|developer|^dev(?:team)?$|^staff|staff$|official|wreckworks|^owner$|gameowner|^system$|^server$|^support$|helpdesk|anthropic/;
+var PLAIN = /^(?:you|me|player|driver|guest|computer|anonymous|nobody|everyone|everybody|unknown|null|undefined|none|bot)$/;
+var FROG = /^(?:the|real|its?|iam|im|mr|sir|true|og|only|not|a|x+|z+|i+)*f+r+o+[gq]+(?:s|dev|real|og|yt|tv|hd|x+|z+|i+|alt|main|two|jr)*$/;
+var TEXT = {
+  short: `Use at least ${NAME_MIN} characters.`,
+  long: `Use ${NAME_MAX} characters or fewer.`,
+  chars: "Use letters, numbers, _ and - only.",
+  letter: "Use at least one letter.",
+  edge: "Start and end with a letter or number.",
+  rude: "That name is not allowed. Pick something everybody can read.",
+  power: "That name could be mistaken for somebody who runs the game. Pick a different one.",
+  frog: "That username is reserved. Pick a different one.",
+  plain: "Pick a name that is your own.",
+  taken: "That username is unavailable. Somebody else has it, or one that looks the same.",
+  slow: "Too many tries. Wait a minute and try again.",
+  key: "That is not the right key.",
+  nokey: "The admin key has not been set up on the server yet.",
+  fixed: "The frog account keeps its name.",
+  none: "Pick a username first.",
+  code: "No username has that recovery code.",
+  down: "The game server is not answering. Check your internet connection and try again.",
+  bad: "That did not work. Try again."
+};
+function badName(s) {
+  if (typeof s !== "string") return "short";
+  if (/[^A-Za-z0-9_-]/.test(s)) return "chars";
+  if (s.length < NAME_MIN) return "short";
+  if (s.length > NAME_MAX) return "long";
+  if (!/[A-Za-z]/.test(s)) return "letter";
+  if (/^[_-]|[_-]$/.test(s)) return "edge";
+  const k = read(s), b = bare(s), i = nameKey(s);
+  if (FROG.test(k) || FROG.test(b) || FROG.test(k.replace(/i/g, ""))) return "frog";
+  if (RUDE.test(k) || RUDE.test(b)) return "rude";
+  if (POWER.test(k) || POWER.test(b) || POWER.test(i)) return "power";
+  if (PLAIN.test(b)) return "plain";
+  return null;
+}
+
+// server/accounts.js
+var sha = (s) => (0, import_node_crypto2.createHash)("sha256").update(String(s)).digest("hex");
+var TOKEN = /^[\w-]{16,64}$/;
+var CODE = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+var no = (why, x) => ({ ok: 0, why, text: TEXT[why] || TEXT.bad, ...x });
+var Accounts = class {
+  /** key: the admin key, from the server's own settings. It is never written to the file or to the log */
+  constructor(dir, key, log2 = () => {
+  }) {
+    this.file = import_node_path.default.join(dir, "accounts.json");
+    this.dir = dir;
+    this.log = log2;
+    this.adminKey = typeof key === "string" && key.trim().length >= 12 ? sha(key.trim()) : null;
+    this.by = /* @__PURE__ */ new Map();
+    this.names = /* @__PURE__ */ new Map();
+    this.tokens = /* @__PURE__ */ new Map();
+    this.tries = /* @__PURE__ */ new Map();
+    this.load();
+    setInterval(() => {
+      const n = Date.now();
+      for (const [k, L] of this.tries) if (!L.some((t) => n - t < 9e5)) this.tries.delete(k);
+    }, 6e5).unref?.();
+  }
+  load() {
+    let L = [];
+    try {
+      L = JSON.parse(import_node_fs.default.readFileSync(this.file, "utf8"));
+    } catch (e) {
+      if (e.code !== "ENOENT") {
+        this.log("accounts file unreadable, keeping a copy", e.message);
+        try {
+          import_node_fs.default.copyFileSync(this.file, this.file + ".bad-" + Date.now());
+        } catch {
+        }
+      }
+    }
+    for (const a of Array.isArray(L) ? L : []) if (a?.id && typeof a.name === "string") this.keep({ id: a.id, name: a.name, role: a.id === ADMIN ? "admin" : "player", tokens: Array.isArray(a.tokens) ? a.tokens : [], code: a.code || null, made: a.made || 0, changed: a.changed || 0 });
+    if (!this.by.has(ADMIN)) this.keep({ id: ADMIN, name: ADMIN, role: "admin", tokens: [], code: null, made: Date.now(), changed: 0 });
+    const f = this.by.get(ADMIN), was = (Array.isArray(L) ? L : []).find((a) => a?.id === ADMIN)?.kf || null;
+    f.kf = this.adminKey ? sha("kf" + this.adminKey) : null;
+    if (was !== f.kf && f.tokens.length) {
+      for (const t of f.tokens) this.tokens.delete(t);
+      f.tokens = [];
+    }
+    if (was !== f.kf) this.save();
+  }
+  keep(a) {
+    this.by.set(a.id, a);
+    this.names.set(nameKey(a.name), a.id);
+    for (const t of a.tokens) this.tokens.set(t, a.id);
+  }
+  save() {
+    try {
+      import_node_fs.default.mkdirSync(this.dir, { recursive: true });
+      import_node_fs.default.writeFileSync(this.file + ".new", JSON.stringify([...this.by.values()]));
+      import_node_fs.default.renameSync(this.file + ".new", this.file);
+      return true;
+    } catch (e) {
+      this.log("could not save accounts", e.message);
+      return false;
+    }
+  }
+  /** at most n tries of one kind from one address in so many ms */
+  slow(kind, ip, n, ms) {
+    const k = kind + ip, now = Date.now(), L = (this.tries.get(k) || []).filter((t) => now - t < ms);
+    if (L.length >= n) {
+      this.tries.set(k, L);
+      return true;
+    }
+    L.push(now);
+    this.tries.set(k, L);
+    return false;
+  }
+  of(token) {
+    return typeof token === "string" && TOKEN.test(token) ? this.by.get(this.tokens.get(sha(token))) || null : null;
+  }
+  view(a) {
+    return a ? { name: a.name, role: a.role } : null;
+  }
+  free(name, me) {
+    const id = this.names.get(nameKey(name));
+    return !id || id === me?.id;
+  }
+  // ---- what a browser may ask ----
+  me(q) {
+    const token = typeof q.token === "string" && TOKEN.test(q.token) ? q.token : (0, import_node_crypto2.randomUUID)();
+    return { ok: 1, token, acct: this.view(this.of(token)) };
+  }
+  check(q, ip) {
+    if (this.slow("check", ip, 90, 6e4)) return no("slow");
+    const why = badName(q.name);
+    if (why) return no(why);
+    return this.free(q.name, this.of(q.token)) ? { ok: 1 } : no("taken");
+  }
+  /** make a username, or change the one this browser has */
+  claim(q, ip) {
+    if (typeof q.token !== "string" || !TOKEN.test(q.token)) return no("bad");
+    if (this.slow("claim", ip, 40, 6e4)) return no("slow");
+    const a = this.of(q.token), name = q.name, why = badName(name);
+    if (a?.role === "admin") return no("fixed");
+    if (why) return no(why);
+    if (!this.free(name, a)) return no("taken");
+    if (a) {
+      if (a.name === name) return { ok: 1, acct: this.view(a) };
+      if (this.slow("rename", a.id, 12, 36e5)) return no("slow");
+      this.names.delete(nameKey(a.name));
+      a.name = name;
+      a.changed = Date.now();
+      this.names.set(nameKey(name), a.id);
+      this.save();
+      this.renamed?.(a);
+      return { ok: 1, acct: this.view(a) };
+    }
+    if (this.slow("new", ip, 30, 36e5)) return no("slow");
+    const b = { id: (0, import_node_crypto2.randomUUID)(), name, role: "player", tokens: [sha(q.token)], code: null, made: Date.now(), changed: 0 };
+    this.keep(b);
+    this.save();
+    return { ok: 1, acct: this.view(b) };
+  }
+  /** frog signs in with the key that only the server's owner can read */
+  admin(q, ip) {
+    if (typeof q.token !== "string" || !TOKEN.test(q.token)) return no("bad");
+    if (!this.adminKey) return no("nokey");
+    if (this.slow("admin", ip, 5, 9e5) || this.slow("admin", "*", 60, 9e5)) return no("slow");
+    const got = Buffer.from(sha(String(q.key ?? "").trim().slice(0, 200)), "hex");
+    if (!(0, import_node_crypto2.timingSafeEqual)(got, Buffer.from(this.adminKey, "hex"))) {
+      this.log("admin key refused");
+      return no("key");
+    }
+    const f = this.by.get(ADMIN);
+    this.move(q.token, f);
+    this.log("frog signed in");
+    return { ok: 1, acct: this.view(f) };
+  }
+  /** this browser now belongs to that account. A username nobody can reach any more is given back */
+  move(token, a) {
+    const t = sha(token), was = this.by.get(this.tokens.get(t));
+    if (was === a) return;
+    if (was) {
+      was.tokens = was.tokens.filter((x) => x !== t);
+      if (!was.tokens.length && !was.code && was.role !== "admin") {
+        this.by.delete(was.id);
+        this.names.delete(nameKey(was.name));
+      }
+      this.changed?.(was, token);
+    }
+    a.tokens.push(t);
+    if (a.tokens.length > 8) this.tokens.delete(a.tokens.shift());
+    this.tokens.set(t, a.id);
+    this.save();
+  }
+  signout(q) {
+    const a = this.of(q.token);
+    if (!a) return { ok: 1, acct: null };
+    const t = sha(q.token);
+    if (a.role !== "admin" && !a.code) return no("bad");
+    a.tokens = a.tokens.filter((x) => x !== t);
+    this.tokens.delete(t);
+    this.save();
+    this.changed?.(a, q.token);
+    return { ok: 1, acct: null };
+  }
+  /** a code to bring the username to another phone or computer. Asking again replaces the old one */
+  code(q, ip) {
+    const a = this.of(q.token);
+    if (!a) return no("none");
+    if (a.role === "admin") return no("fixed");
+    if (this.slow("code", ip, 10, 6e4)) return no("slow");
+    const b = (0, import_node_crypto2.randomBytes)(12);
+    let c = "";
+    for (let i = 0; i < 12; i++) c += CODE[b[i] % CODE.length];
+    a.code = sha(c);
+    this.save();
+    return { ok: 1, code: c.replace(/(.{4})(?=.)/g, "$1-") };
+  }
+  restore(q, ip) {
+    if (typeof q.token !== "string" || !TOKEN.test(q.token)) return no("bad");
+    if (this.slow("restore", ip, 8, 6e5)) return no("slow");
+    const c = String(q.code ?? "").toUpperCase().replace(/[^A-Z0-9]/g, ""), h = sha(c), a = c.length === 12 && [...this.by.values()].find((x) => x.code === h);
+    if (!a) return no("code");
+    this.move(q.token, a);
+    return { ok: 1, acct: this.view(a) };
+  }
+};
+var ASK = ["me", "check", "claim", "admin", "signout", "code", "restore"];
+
 // server/server.js
 var PORT = +process.env.PORT || 8080;
-var HERE = import_node_path.default.dirname(process.argv[1]);
-var ONE = !import_node_fs.default.existsSync(import_node_path.default.join(HERE, "public"));
-var PUB = process.env.PUBLIC || (ONE ? HERE : import_node_path.default.join(HERE, "public"));
-var DATA = process.env.DATA || process.env.RAILWAY_VOLUME_MOUNT_PATH || import_node_path.default.join(HERE, "data");
+var HERE = import_node_path2.default.dirname(process.argv[1]);
+var ONE = !import_node_fs2.default.existsSync(import_node_path2.default.join(HERE, "public"));
+var PUB = process.env.PUBLIC || (ONE ? HERE : import_node_path2.default.join(HERE, "public"));
+var DATA = process.env.DATA || process.env.RAILWAY_VOLUME_MOUNT_PATH || import_node_path2.default.join(HERE, "data");
 var TEST = process.env.WW_TEST === "1";
-var SAVE = import_node_path.default.join(DATA, "servers.json");
+var SAVE = import_node_path2.default.join(DATA, "servers.json");
 var MAX_ROOMS = 40;
 var log = (...a) => console.log((/* @__PURE__ */ new Date()).toISOString().slice(11, 19), ...a);
+var accounts = new Accounts(DATA, process.env.FROG_KEY, log);
+accounts.renamed = (a) => {
+  for (const r of rooms.values()) {
+    if (r.ownerId === a.id) {
+      r.ownerName = a.name;
+      r.dirty = 1;
+    }
+    for (const p of r.players.values()) if (p.uid === a.id) r.rename(p, a.name);
+  }
+};
+accounts.changed = (a, token) => {
+  for (const r of rooms.values()) for (const p of [...r.players.values()]) if (p.uid === a.id && p.conn?.token === token) {
+    p.send({ t: "closed", why: "account" });
+    r.remove(p, "left");
+  }
+};
 var rooms = /* @__PURE__ */ new Map();
 var codes = () => new Set([...rooms.values()].map((r) => r.code));
 var newCode = () => {
   for (; ; ) {
     let c = "";
-    for (let i = 0; i < CODE_LEN; i++) c += ALPHABET[(0, import_node_crypto2.randomInt)(ALPHABET.length)];
+    for (let i = 0; i < CODE_LEN; i++) c += ALPHABET[(0, import_node_crypto3.randomInt)(ALPHABET.length)];
     if (!codes().has(c)) return c;
   }
 };
@@ -11211,16 +11534,16 @@ var makeOwn = (o) => {
 };
 function save() {
   try {
-    import_node_fs.default.mkdirSync(DATA, { recursive: true });
-    const L = [...rooms.values()].filter((r) => !r.auto).map((r) => ({ id: r.id, kind: r.kind, name: r.name, cap: r.cap, code: r.code, ownerToken: r.ownerToken, ownerName: r.ownerName, set: { ...r.set, hour: r.world().hour }, banned: [...r.banned] }));
-    import_node_fs.default.writeFileSync(SAVE + ".new", JSON.stringify(L));
-    import_node_fs.default.renameSync(SAVE + ".new", SAVE);
+    import_node_fs2.default.mkdirSync(DATA, { recursive: true });
+    const L = [...rooms.values()].filter((r) => !r.auto).map((r) => ({ id: r.id, kind: r.kind, name: r.name, cap: r.cap, code: r.code, ownerToken: r.ownerToken, ownerId: r.ownerId, ownerName: r.ownerName, set: { ...r.set, hour: r.world().hour }, banned: [...r.banned] }));
+    import_node_fs2.default.writeFileSync(SAVE + ".new", JSON.stringify(L));
+    import_node_fs2.default.renameSync(SAVE + ".new", SAVE);
   } catch (e) {
     log("could not save", e.message);
   }
 }
 try {
-  for (const o of JSON.parse(import_node_fs.default.readFileSync(SAVE, "utf8"))) makeOwn(o);
+  for (const o of JSON.parse(import_node_fs2.default.readFileSync(SAVE, "utf8"))) makeOwn(o);
 } catch {
 }
 var ORDER = { auto: 0, public: 1 };
@@ -11250,7 +11573,7 @@ function restore(r, e) {
   log("server", r.id, "crashed:", e.message, "- restoring");
   let n;
   if (r.auto) n = makeAuto(r.k);
-  else n = makeOwn({ id: r.id, kind: r.kind, name: r.name, cap: r.cap, code: r.code, ownerToken: r.ownerToken, ownerName: r.ownerName, set: r.set, banned: [...r.banned] });
+  else n = makeOwn({ id: r.id, kind: r.kind, name: r.name, cap: r.cap, code: r.code, ownerToken: r.ownerToken, ownerId: r.ownerId, ownerName: r.ownerName, set: r.set, banned: [...r.banned] });
   n.restored = (r.restored || 0) + 1;
   for (const p of r.players.values()) {
     p.race = 0;
@@ -11266,18 +11589,18 @@ var files = /* @__PURE__ */ new Map();
 var TYPE = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".json": "application/json", ".png": "image/png", ".webp": "image/webp", ".ico": "image/x-icon" };
 function file(name) {
   if (ONE && !process.env.PUBLIC && name !== "index.html") return null;
-  const f = import_node_path.default.join(PUB, name);
+  const f = import_node_path2.default.join(PUB, name);
   if (!f.startsWith(PUB)) return null;
   let s;
   try {
-    s = import_node_fs.default.statSync(f);
+    s = import_node_fs2.default.statSync(f);
   } catch {
     return null;
   }
   if (!s.isFile()) return null;
   let q = files.get(f);
   if (!q || q.m !== s.mtimeMs) {
-    const b = import_node_fs.default.readFileSync(f);
+    const b = import_node_fs2.default.readFileSync(f);
     q = { m: s.mtimeMs, b, z: import_node_zlib.default.gzipSync(b, { level: 6 }), tag: `"${s.size.toString(36)}-${Math.round(s.mtimeMs).toString(36)}"` };
     files.set(f, q);
   }
@@ -11290,6 +11613,39 @@ var web = import_node_http.default.createServer((q, a) => {
   };
   if (u.pathname === "/health") return J2({ ok: 1, servers: rooms.size, players: [...rooms.values()].reduce((n, r) => n + r.players.size, 0), up: Math.round(process.uptime()), mb: Math.round(process.memoryUsage().rss / 1e6) });
   if (u.pathname === "/api/servers") return J2(list());
+  if (u.pathname.startsWith("/api/me/")) {
+    const what = u.pathname.slice(8), o = q.headers.origin;
+    if (q.method !== "POST" || !ASK.includes(what) || !/^application\/json/.test(q.headers["content-type"] || "") || o && o.replace(/^https?:\/\//, "") !== q.headers.host) {
+      a.writeHead(403);
+      return a.end();
+    }
+    let s = "", big = false;
+    q.on("data", (d) => {
+      if ((s += d).length > 2e3) {
+        big = true;
+        q.destroy();
+      }
+    });
+    q.on("end", () => {
+      if (big) return;
+      let m;
+      try {
+        m = JSON.parse(s);
+      } catch {
+      }
+      if (!m || typeof m !== "object") m = {};
+      let r;
+      try {
+        r = accounts[what](m, ipOf(q));
+      } catch (e) {
+        log("account", what, e.message);
+        r = { ok: 0, why: "bad", text: "That did not work. Try again." };
+      }
+      a.writeHead(200, { "content-type": "application/json", "cache-control": "no-store" });
+      a.end(JSON.stringify(r));
+    });
+    return;
+  }
   if (TEST && u.pathname === "/test/crash") {
     const r = rooms.get(u.searchParams.get("id"));
     if (r) r.poison = 1;
@@ -11319,7 +11675,7 @@ var web = import_node_http.default.createServer((q, a) => {
     return a.end();
   }
   const z = /gzip/.test(q.headers["accept-encoding"] || "");
-  a.writeHead(200, { "content-type": TYPE[import_node_path.default.extname(p === "/" ? ".html" : p)] || (p === "/" ? TYPE[".html"] : "application/octet-stream"), "cache-control": "no-cache", etag: f.tag, "x-content-type-options": "nosniff", ...z ? { "content-encoding": "gzip" } : {} });
+  a.writeHead(200, { "content-type": TYPE[import_node_path2.default.extname(p === "/" ? ".html" : p)] || (p === "/" ? TYPE[".html"] : "application/octet-stream"), "cache-control": "no-cache", etag: f.tag, "x-content-type-options": "nosniff", ...z ? { "content-encoding": "gzip" } : {} });
   a.end(q.method === "HEAD" ? void 0 : z ? f.z : f.b);
 });
 var wss = new import_websocket_server.default({ server: web, path: "/play", maxPayload: 24e3, perMessageDeflate: false });
@@ -11328,7 +11684,7 @@ var perIp = /* @__PURE__ */ new Map();
 setInterval(() => tries.clear(), 6e4);
 var ipOf = (q) => process.env.RAILWAY_ENVIRONMENT_ID && q.headers["x-real-ip"] || String(q.headers["x-forwarded-for"] || "").split(",")[0].trim() || q.socket.remoteAddress;
 wss.on("connection", (ws, req) => {
-  const ip = ipOf(req), c = { ws, ip, token: null, name: "Driver", player: null, room: null, bin: 60, js: 80, t: Date.now(), over: 0, send: (m) => ws.readyState === 1 && ws.send(JSON.stringify(m)), no: (why) => c.send({ t: "no", why, text: WHY[why] }) };
+  const ip = ipOf(req), c = { ws, ip, token: null, uid: null, admin: false, name: "", player: null, room: null, bin: 60, js: 80, t: Date.now(), over: 0, send: (m) => ws.readyState === 1 && ws.send(JSON.stringify(m)), no: (why) => c.send({ t: "no", why, text: WHY[why] }) };
   perIp.set(ip, (perIp.get(ip) || 0) + 1);
   if (!TEST && perIp.get(ip) > 40) return ws.close(1013, "too many");
   ws.on("error", () => {
@@ -11377,28 +11733,37 @@ wss.on("connection", (ws, req) => {
     if (c.player && c.player.ws === ws) c.room.drop(c.player);
   });
 });
+function who(c) {
+  const a = accounts.of(c.token);
+  c.uid = a ? a.id : null;
+  c.name = a ? a.name : "";
+  c.admin = a?.role === "admin";
+  return a;
+}
 function talk(c, m) {
   if (m.t === "ping") return c.send({ t: "pong", a: m.a, now: Date.now() });
   if (m.t === "hello") {
     if (m.v !== PROTOCOL) return c.no("version");
-    c.token = typeof m.token === "string" && /^[\w-]{16,64}$/.test(m.token) ? m.token : (0, import_node_crypto2.randomUUID)();
-    c.name = cleanName(m.name);
-    return c.send({ t: "hello", now: Date.now(), token: c.token, name: c.name, list: list() });
+    c.token = typeof m.token === "string" && /^[\w-]{16,64}$/.test(m.token) ? m.token : (0, import_node_crypto3.randomUUID)();
+    who(c);
+    for (const r of rooms.values()) if (c.uid && !r.ownerId && r.ownerToken === c.token) {
+      r.ownerId = c.uid;
+      r.ownerName = c.name;
+      r.dirty = 1;
+    }
+    return c.send({ t: "hello", now: Date.now(), token: c.token, name: c.name, role: c.admin ? "admin" : "player", list: list() });
   }
   if (!c.token) return;
   if (m.t === "list") return c.send({ t: "list", list: list() });
-  if (m.t === "name" && !c.room) {
-    c.name = cleanName(m.name);
-    return c.send({ t: "name", name: c.name });
-  }
+  if ((m.t === "create" || m.t === "join") && !who(c)) return c.no("name");
   if (m.t === "create") {
     if (c.room) return c.no("bad");
-    if ([...rooms.values()].some((r2) => r2.ownerToken === c.token)) return c.no("many");
+    if ([...rooms.values()].some((r2) => r2.ownerId === c.uid)) return c.no("many");
     if (rooms.size >= MAX_ROOMS) return c.no("busy");
     const cap = Number.isInteger(m.cap) ? Math.max(CAP_MIN, Math.min(CAP_MAX, m.cap)) : 12, set = { ...OWNER_START };
     for (const k in OWNER) if (m.set && OWNER[k](m.set[k])) set[k] = m.set[k];
     if (!allowedWeather(set.season, set.weather)) set.weather = "Clear";
-    const r = makeOwn({ id: "p-" + (0, import_node_crypto2.randomUUID)().slice(0, 8), kind: m.kind === "private" ? "private" : "public", name: cleanName(m.name, 28, c.name + "'s server"), cap, ownerToken: c.token, ownerName: c.name, set });
+    const r = makeOwn({ id: "p-" + (0, import_node_crypto3.randomUUID)().slice(0, 8), kind: m.kind === "private" ? "private" : "public", name: cleanName(m.name, 28, c.name + "'s server"), cap, ownerId: c.uid, ownerName: c.name, set });
     save();
     log("created", r.kind, r.name, r.cap);
     return r.add(c);
@@ -11416,7 +11781,7 @@ function talk(c, m) {
       }
     } else {
       r = rooms.get(m.id);
-      if (!r || r.kind === "private" && !(m.again && [...r.players.values()].some((p) => p.token === c.token)) && r.ownerToken !== c.token) return c.no("gone");
+      if (!r || r.kind === "private" && !(m.again && [...r.players.values()].some((p) => p.uid === c.uid)) && r.ownerId !== c.uid) return c.no("gone");
     }
     return r.add(c);
   }
@@ -11437,7 +11802,7 @@ function talk(c, m) {
     }
     return;
   }
-  if (m.t === "mine") return c.send({ t: "mine", list: [...rooms.values()].filter((r) => r.ownerToken === c.token).map((r) => ({ ...r.info(), code: r.code || null })) });
+  if (m.t === "mine") return c.send({ t: "mine", list: [...rooms.values()].filter((r) => c.uid && r.ownerId === c.uid).map((r) => ({ ...r.info(), code: r.code || null })) });
   if (c.player) c.room.hear(c.player, m);
 }
 process.on("uncaughtException", (e) => {
