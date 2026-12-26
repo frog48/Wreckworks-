@@ -4203,6 +4203,18 @@ var CODE_LEN = 6;
 var cleanCode = (s) => String(s ?? "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 12);
 var WHY = { full: "That server is full.", gone: "That server is no longer open.", code: "No server has that code. Check it and try again.", version: "The game has been updated. Reload the page to play online.", banned: "The owner removed you from this server.", slow: "Too many tries. Wait a minute and try again.", owner: "Only the owner of this server can change that.", many: "You already have a server open. Close it first.", busy: "There are too many servers open right now. Join one instead.", racefull: "That race is full.", bikes: "That race is for dirt bikes only. Switch to a dirt bike in the garage first.", racegone: "That race has already started.", raceon: "There is already a race on that course.", inrace: "You are already in a race.", bad: "That did not work. Try again.", dup: "You are already in this server from another window." };
 
+// src/net/dragway.js
+var DW = { x: 384, z: 186, len: 402.336, half: 9, lane: 4.4, run: 236, name: "Lakeview Dragway" };
+var TREE = { step: 500, green: 1500 };
+var DRAG_BOX = { x0: DW.x - 66, z0: DW.z - DW.len - DW.run - 34, x1: DW.x + 62, z1: 268 };
+function winner(a, b) {
+  if (!a || !b) return a || b;
+  const bad = (q) => q.foul || q.dnf || q.crossed ? 1 : 0;
+  if (bad(a) !== bad(b)) return bad(a) ? b : a;
+  if (bad(a)) return null;
+  return a.rt + a.et <= b.rt + b.et ? a : b;
+}
+
 // src/net/proto.js
 var SIZE = 53;
 var ENTRY = SIZE + 3;
@@ -10503,6 +10515,7 @@ var Room = class {
     Object.assign(this, { kind: "public", cap: AUTO_CAP, ...o });
     this.players = /* @__PURE__ */ new Map();
     this.races = /* @__PURE__ */ new Map();
+    this.drag = new Strip(this);
     this.banned = new Set(o.banned || []);
     this.made = Date.now();
     this.emptyAt = Date.now();
@@ -10586,6 +10599,7 @@ var Room = class {
     p.send({ t: "joined", you: p.id, owner: p.owner ? 1 : 0, room: { ...this.info(), code: this.kind === "private" ? this.code : null }, w: this.world(), now: Date.now(), set: p.owner ? this.set : null, players: [...this.players.values()].filter((q) => q !== p).map((q) => q.card(1)), boats: this.harbor.state(), races: [...this.races.values()].map((r2) => r2.card()) });
     const r = p.race && this.races.get(p.race);
     if (r) r.back(p);
+    if (this.drag.lanes.some(Boolean)) p.send(this.drag.card());
   }
   /** the line dropped: keep the place for a little while */
   drop(p) {
@@ -10596,6 +10610,7 @@ var Room = class {
   }
   remove(p, why) {
     if (!this.players.delete(p.id)) return;
+    this.drag.off(p);
     const r = p.race && this.races.get(p.race);
     if (r) r.leave(p);
     if (p.conn) {
@@ -10688,6 +10703,8 @@ var Room = class {
         if (!q || !p.st || !q.st || Math.hypot(p.st.x - q.st.x, p.st.z - q.st.z) > 25 || !Array.isArray(m.j) || !m.j.every((v) => Number.isFinite(v) && Math.abs(v) < 60) || !Array.isArray(m.p) || !m.p.every(Number.isFinite)) return;
         return q.send({ t: "bump", id: p.id, j: m.j.slice(0, 3), p: m.p.slice(0, 3) });
       }
+      case "drag":
+        return this.drag.hear(p, m);
       case "race":
         return this.newRace(p, m);
       case "rjoin": {
@@ -10806,6 +10823,7 @@ var Room = class {
     }
     if (this.n % (RATE * 2) === 0) this.all({ t: "boats", b: this.harbor.state(), at: now });
     for (const r of [...this.races.values()]) r.tick(now);
+    this.drag.tick(now);
     this.spread(now);
   }
   /** where everybody is. Close by: every tick. Further off: less often; on the far side of town just enough for the map */
@@ -10862,6 +10880,105 @@ var Player = class {
   }
   card(full) {
     return { id: this.id, name: this.name, owner: this.owner ? 1 : 0, car: this.car, ver: this.ver, race: this.race, away: this.ws ? 0 : 1, ...full ? { dmg: this.dmg && { hits: this.dmg.hits, off: [...this.dmg.off] }, dirt: this.dirt } : {} };
+  }
+};
+var Strip = class {
+  constructor(room) {
+    this.room = room;
+    this.lanes = [null, null];
+    this.state = "idle";
+    this.run = [null, null];
+  }
+  card() {
+    return { t: "dlane", lanes: this.lanes.map((q) => q && { id: q.id, name: q.name, st: q.st }) };
+  }
+  tell() {
+    this.room.all(this.card());
+  }
+  hear(p, m) {
+    const now = Date.now();
+    if (m.a === "off") return this.off(p);
+    if (m.a === "lane") {
+      const i2 = m.lane === -1 ? 0 : m.lane === 1 ? 1 : -1;
+      if (i2 < 0 || !p.st || ![0, 1, 2].includes(m.st)) return;
+      const dx = p.st.x - DW.x - m.lane * DW.lane, d = p.st.z - DW.z;
+      if (Math.abs(dx) > 6 || d < -8 || d > 40) return;
+      if (this.state !== "idle") return;
+      const o = this.lanes[1 - i2], q = this.lanes[i2];
+      if (q && q.id !== p.id) return;
+      if (o && o.id === p.id) this.lanes[1 - i2] = null;
+      if (o && o.ai && o.id !== p.id) return;
+      if (q && q.st === m.st && q.ai === (m.ai ? 1 : 0)) return;
+      this.lanes[i2] = { id: p.id, name: p.name, st: m.st, ai: m.ai ? 1 : 0, at: m.st === 2 ? q?.st === 2 ? q.at : now : 0 };
+      return this.tell();
+    }
+    const i = this.run.findIndex((r2) => r2 && r2.id === p.id), r = this.run[i];
+    if (this.state !== "run" || !r) return;
+    const T = (now - this.at - TREE.green) / 1e3;
+    if (m.a === "go") {
+      if (r.gone || !Number.isFinite(m.rt) || m.rt < -2 || m.rt > 30 || m.rt > T + 0.25 || m.rt < T - 2.5) return;
+      r.gone = 1;
+      r.rt = m.rt;
+      r.foul = m.rt < 0 ? 1 : 0;
+      return this.room.all({ t: "dgo", id: p.id, lane: i ? 1 : -1, rt: r.rt, foul: r.foul });
+    }
+    if (m.a === "fin") {
+      if (r.end) return;
+      r.end = now;
+      const ok = Number.isFinite(m.et) && m.et > 4 && m.et < 60 && r.gone && r.rt + m.et < T + 0.5 && r.rt + m.et > T - 12 && p.st && p.st.z < DW.z - DW.len * 0.6;
+      r.et = ok && !m.dnf ? m.et : 0;
+      r.mph = ok && Number.isFinite(m.mph) ? Math.max(0, Math.min(400, m.mph)) : 0;
+      r.dnf = r.et ? 0 : 1;
+      if (this.run.every((q) => !q || q.end)) this.end();
+    }
+  }
+  off(p) {
+    if (this.state === "run") {
+      const r = this.run.find((r2) => r2 && r2.id === p.id);
+      if (r && !r.end) {
+        r.end = Date.now();
+        r.dnf = 1;
+        if (this.run.every((q) => !q || q.end)) this.end();
+      }
+      return;
+    }
+    const i = this.lanes.findIndex((q) => q && q.id === p.id);
+    if (i >= 0) {
+      this.lanes[i] = null;
+      this.tell();
+    }
+  }
+  tick(now) {
+    if (this.state === "run") {
+      if (now - this.at > 45e3) {
+        for (const r of this.run) if (r && !r.end) {
+          r.end = now;
+          r.dnf = 1;
+        }
+        this.end();
+      }
+      return;
+    }
+    if (this.state === "done") {
+      if (now > this.clear) {
+        this.state = "idle";
+        this.lanes = [null, null];
+        this.tell();
+      }
+      return;
+    }
+    const L = this.lanes, on2 = L.filter(Boolean), held = (q) => q.st === 2 ? now - q.at : 0;
+    if (!on2.length || !on2.every((q) => held(q) > (on2.length === 2 || q.ai ? 1100 : 3500))) return;
+    this.state = "run";
+    this.at = now + 700 + Math.floor(Math.random() * 1100);
+    this.run = L.map((q) => q && { id: q.id, name: q.name, rt: 0, et: 0, mph: 0 });
+    this.room.all({ t: "dtree", at: this.at, lanes: L.map((q) => q ? q.id : 0), names: L.map((q) => q ? q.name : "") });
+  }
+  end() {
+    const [a, b] = this.run, clean = (r) => r && { id: r.id, name: r.name, rt: r.rt || 0, et: r.et || 0, mph: r.mph || 0, foul: r.foul ? 1 : 0, dnf: r.dnf ? 1 : 0 }, A2 = clean(a), B = clean(b), w = winner(A2, B);
+    this.state = "done";
+    this.clear = Date.now() + 2500;
+    this.room.all({ t: "dend", res: [A2, B], win: !w ? 0 : w === A2 ? -1 : 1 });
   }
 };
 var Race = class {
