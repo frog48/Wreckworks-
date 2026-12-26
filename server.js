@@ -10507,6 +10507,11 @@ var Room = class {
         for (const i of h.off) d.off.add(i);
         return this.near(p, { t: "hit", id: p.id, ...h }, 1e9);
       }
+      case "tow": {
+        const q = this.players.get(m.to);
+        if (q && q !== p && p.st && q.st && Math.hypot(p.st.x - q.st.x, p.st.z - q.st.z) < 45) q.send({ t: "tow", id: p.id, on: m.on ? 1 : 0 });
+        return;
+      }
       case "fix":
         p.dmg = null;
         return this.all({ t: "fix", id: p.id }, p);
