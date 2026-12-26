@@ -3903,9 +3903,9 @@ function makeCourse(PTS, HALF) {
     off[i] += (clamp(q, -W, W) - off[i]) * 0.55;
   }
   for (let it = 0; it < 6; it++) for (let i = 0; i < N; i++) off[i] = (off[(i + N - 1) % N] + 2 * off[i] + off[(i + 1) % N]) / 4;
-  const line = P.map((_, i) => at2(i)), KL = curv(line).map((_, i, A) => {
+  const line = P.map((_, i) => at2(i)), KL = curv(line).map((_, i, A2) => {
     let s = 0;
-    for (let k = -2; k <= 2; k++) s += A[(i + k + N) % N];
+    for (let k = -2; k <= 2; k++) s += A2[(i + k + N) % N];
     return s / 5;
   });
   const C = { N, len, step: st, P, T, K, off, line, KL, half: HALF };
@@ -3959,6 +3959,153 @@ function streets(corners, r) {
   for (let k = 1; k <= m; k++) P.push([lerp(a[0], b[0], k / (m + 1)), lerp(a[1], b[1], k / (m + 1))]);
   return P;
 }
+
+// src/net/mxtrack.js
+var clamp2 = (v, a, b) => Math.max(a, Math.min(b, v));
+var lerp2 = (a, b, t) => a + (b - a) * t;
+var ss = (a, b, x) => {
+  const t = clamp2((x - a) / (b - a), 0, 1);
+  return t * t * (3 - 2 * t);
+};
+var MXF = { x: -1032, z: -332, L: 352, name: "Hollow Creek MX" };
+function path(V2, step = 0.5) {
+  const n = V2.length, raw = [], push = (x, z) => {
+    const q = raw.at(-1);
+    if (!q || Math.hypot(q[0] - x, q[1] - z) > 1e-4) raw.push([x, z]);
+  };
+  for (let i = 0; i < n; i++) {
+    const a = V2[(i + n - 1) % n], b = V2[i], c = V2[(i + 1) % n], l1 = Math.hypot(b[0] - a[0], b[1] - a[1]), l2 = Math.hypot(c[0] - b[0], c[1] - b[1]), d1 = [(b[0] - a[0]) / l1, (b[1] - a[1]) / l1], d2 = [(c[0] - b[0]) / l2, (c[1] - b[1]) / l2], g = Math.sign(d1[0] * d2[1] - d1[1] * d2[0]) || 1, th = Math.acos(clamp2(d1[0] * d2[0] + d1[1] * d2[1], -1, 1)), r = b[2], t = r * Math.tan(th / 2), p = [b[0] - d1[0] * t, b[1] - d1[1] * t], o = [p[0] - d1[1] * g * r, p[1] + d1[0] * g * r], m = Math.max(2, Math.ceil(r * th / 0.4));
+    for (let k = 0; k <= m; k++) {
+      const f = g * th * k / m, x = p[0] - o[0], z = p[1] - o[1];
+      push(o[0] + x * Math.cos(f) - z * Math.sin(f), o[1] + x * Math.sin(f) + z * Math.cos(f));
+    }
+  }
+  raw.push([...raw[0]]);
+  const S2 = [0];
+  for (let i = 1; i < raw.length; i++) S2.push(S2[i - 1] + Math.hypot(raw[i][0] - raw[i - 1][0], raw[i][1] - raw[i - 1][1]));
+  const len0 = S2.at(-1), N = Math.round(len0 / step), at2 = (s) => {
+    let a = 0, b = S2.length - 1;
+    while (b - a > 1) {
+      const m = a + b >> 1;
+      S2[m] <= s ? a = m : b = m;
+    }
+    const t = (s - S2[a]) / (S2[b] - S2[a] || 1);
+    return [lerp2(raw[a][0], raw[b][0], t), lerp2(raw[a][1], raw[b][1], t)];
+  };
+  let P = Array.from({ length: N }, (_, i) => at2(i / N * len0));
+  for (let k = 0; k < 14; k++) P = P.map((p, i) => {
+    const a = P[(i + N - 1) % N], b = P[(i + 1) % N];
+    return [(a[0] + 2 * p[0] + b[0]) / 4, (a[1] + 2 * p[1] + b[1]) / 4];
+  });
+  const T = P.map((_, i) => {
+    const a = P[(i + N - 1) % N], b = P[(i + 1) % N], l = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    return [(b[0] - a[0]) / l, (b[1] - a[1]) / l];
+  }), D = len0 / N;
+  let K = T.map((t, i) => {
+    const q = T[(i + 1) % N], o = T[(i + N - 1) % N];
+    return (o[0] * q[1] - o[1] * q[0]) / (2 * D);
+  });
+  {
+    const r = Math.round(3 / D);
+    K = K.map((_, i) => {
+      let k = 0;
+      for (let j = -r; j <= r; j++) k += K[(i + j + N) % N];
+      return k / (2 * r + 1);
+    });
+  }
+  return { N, step: D, len: len0, P, T, K };
+}
+function shape(J2, x) {
+  const { up, h, gap, down } = J2, h2 = J2.h2 ?? h, land = (q) => h2 * (1 - q) ** 1.35;
+  if (x <= -up || x >= gap + down) return 0;
+  if (x <= 0) return h * ((x + up) / up) ** 1.55;
+  if (x >= gap) return land((x - gap) / down);
+  if (J2.t === "table") return lerp2(h, h2, x / gap);
+  const low = 0.16 * h, back = Math.min(2.4, gap * 0.3), rise = Math.min(6, gap * 0.44);
+  if (x < back) return lerp2(h, low, ss(0, back, x) * 0.6 + 0.4 * x / back);
+  let y = low;
+  if (J2.t === "triple") y += (0.72 * h - low) * Math.max(0, Math.cos((x - gap * 0.52) / 2.7 * 1.5708)) * (Math.abs(x - gap * 0.52) < 2.7 ? 1 : 0);
+  if (x > gap - rise) y = Math.max(y, lerp2(low, h2, ((x - gap + rise) / rise) ** 1.2));
+  return y;
+}
+var J = (t, u, v, h, up, gap, down, o = {}) => ({ t, u, v, h, up, gap, down, ...o });
+var RACE = {
+  V: [[250, 322, 16], [56, 322, 19], [56, 284, 19], [229, 284, 14], [229, 186, 11], [98, 186, 11], [98, 238, 11], [30, 238, 12], [30, 32, 34], [172, 32, 14], [172, 120, 11], [262, 120, 13], [262, 34, 26], [320, 34, 26], [320, 152, 12], [250, 152, 12]],
+  w: 5,
+  jumps: [J("table", 92, 284, 1.9, 8, 10.5, 9.5, { n: "Mill Table" }), J("double", 150, 284, 1.8, 8, 11.5, 10, { n: "Creek Double" }), J("table", 30, 172, 1.3, 6.5, 7, 8, { h2: 1.7, n: "Step-up" }), J("double", 104, 32, 1.1, 6, 10, 11, { h2: 0.8, n: "Step-down" }), J("table", 172, 62, 1.5, 7, 7.5, 8, { n: "Hip" }), J("double", 203, 120, 1.3, 6.5, 8, 8, { n: "Short Double" }), J("table", 262, 92, 1.4, 6.5, 8, 8), J("triple", 320, 82, 2.3, 9.5, 17.5, 12, { n: "The Hollow" }), J("table", 250, 208, 2.2, 9, 12, 11, { n: "Finish" })],
+  whoops: [[229, 263, 229, 215, 4.5, 0.48]],
+  bumps: [[212, 186, 1.15, 3.6], [203, 186, 0.95, 3.6], [194, 186, 1.35, 3.8], [184.5, 186, 1, 3.6], [175, 186, 1.35, 3.8], [165, 186, 0.9, 3.4], [156, 186, 1.2, 3.8], [290, 152, 0.8, 5]],
+  hills: [[62, 56, 13, 60], [292, 50, 7, 52], [138, 96, 5, 34], [150, 236, 2.2, 30]],
+  dirt: [[98, 212, 26, 0.2, 0.58], [310, 152, 60, 0.17, 0.3], [56, 303, 40, 0.12, 0.46], [172, 90, 30, 0.1, 0.5]],
+  line: [250, 214],
+  gate: [306, 322],
+  drop: 0
+};
+var PLAY = {
+  V: [[34, 106, 9], [110, 106, 11], [110, 20, 11], [82, 20, 8], [82, 44, 7], [58, 44, 7], [58, 20, 7], [34, 20, 8]],
+  w: 3.2,
+  jumps: [J("table", 52, 106, 0.8, 4.4, 4.5, 5.5), J("table", 77, 106, 1.25, 6, 6.5, 7), J("double", 110, 50, 1, 5.5, 6, 6)],
+  whoops: [[110, 91, 110, 67, 4, 0.36]],
+  bumps: [[34, 40, 0.7, 3.4], [34, 49, 0.9, 3.6], [34, 58, 0.6, 3.2], [96, 20, 0.6, 3]],
+  hills: [[70, 34, 2.6, 15], [118, 118, 2, 14], [16, 14, 2.4, 16], [96, 70, 1.4, 11]],
+  dirt: [[46, 20, 18, 0.12, 0.52]],
+  line: [34, 82],
+  /** ramps in the middle to ride one at a time: small, medium, larger. They all run east */
+  ramps: [J("table", 58, 60, 0.55, 3.6, 3.2, 4.5, { w: 2.3 }), J("table", 57, 74, 1.05, 5.4, 5.5, 6.5, { w: 2.5 }), J("table", 57, 90, 1.65, 7.2, 8.5, 8.5, { w: 2.8 })]
+};
+var make = (Q, B) => {
+  const R = path(Q.V);
+  {
+    let b = 0, d = 1e9;
+    R.P.forEach((p, i) => {
+      const e = (p[0] - Q.line[0]) ** 2 + (p[1] - Q.line[1]) ** 2;
+      if (e < d) {
+        d = e;
+        b = i;
+      }
+    });
+    for (const k of ["P", "T", "K"]) R[k] = [...R[k].slice(b), ...R[k].slice(0, b)];
+  }
+  const near = (u, v) => {
+    let b = 0, d = 1e9;
+    R.P.forEach((p, i) => {
+      const e = (p[0] - u) ** 2 + (p[1] - v) ** 2;
+      if (e < d) {
+        d = e;
+        b = i;
+      }
+    });
+    return b;
+  }, o = { ...R, ...Q, B, near };
+  o.jumps = Q.jumps.map((j) => ({ ...j, s: near(j.u, j.v) * R.step }));
+  o.rolls = Q.bumps.map(([u, v, h, r]) => ({ s: near(u, v) * R.step, h, r }));
+  o.whoop = Q.whoops.map(([a, b, c, d, sp, h]) => ({ a: near(a, b) * R.step, b: near(c, d) * R.step, sp, h }));
+  o.s0 = near(...Q.line) * R.step;
+  o.built = (s) => {
+    const L = R.len, rel = (q) => {
+      let x = s - q;
+      if (x > L / 2) x -= L;
+      if (x < -L / 2) x += L;
+      return x;
+    };
+    let y = 0;
+    for (const j of o.jumps) y = Math.max(y, shape(j, rel(j.s)));
+    for (const b of o.rolls) {
+      const x = rel(b.s);
+      if (Math.abs(x) < b.r) y = Math.max(y, b.h * Math.cos(x / b.r * 1.5708) ** 2);
+    }
+    for (const w of o.whoop) {
+      const x = rel(w.a), l = rel(w.b) - x;
+      void l;
+      const m = ((w.b - w.a) % L + L) % L;
+      if (x > 0 && x < m) y = Math.max(y, w.h * 0.5 * (1 - Math.cos(x / w.sp * 6.2832)) * ss(0, 2, x) * ss(m, m - 2, x));
+    }
+    return y;
+  };
+  return o;
+};
+var A = null;
+var race = () => A ||= make(RACE, MXF);
 
 // src/net/rules.js
 var PROTOCOL = 1;
@@ -4018,10 +4165,18 @@ var lazy = (f) => {
   let v;
   return () => v ||= f();
 };
+var mxPts = () => {
+  const R = race();
+  return Array.from({ length: Math.round(R.len / 5) }, (_, i) => {
+    const p = R.P[Math.round(i * 5 / R.step) % R.N];
+    return [p[0] + R.B.x, p[1] + R.B.z];
+  });
+};
 var COURSES = {
   speedway: { name: "Lakeview Speedway", type: "Circuit race", place: "Lakeview Speedway", laps: 3, get: lazy(() => makeCourse(SPEED_PTS, 7)), grid: Array.from({ length: 10 }, (_, i) => ({ s: -7 - i * 7.4, lat: i % 2 ? 3.1 : -3.1 })) },
   downtown: { name: "Downtown Loop", type: "Street race", place: "Downtown Lakeview", laps: 2, get: lazy(() => makeCourse(streets([[600, 1090], [600, 1340], [320, 1340], [320, 940], [600, 940]], 17), 6.2)) },
   harbor: { name: "Harbor Run", type: "Street race", place: "Lakeshore Drive", laps: 2, get: lazy(() => makeCourse(streets([[600, 1240], [600, 1540], [40, 1540], [40, 1140], [600, 1140]], 17), 6.6)) },
+  motocross: { name: "Hollow Creek MX", type: "Motocross race", place: "Hollow Creek MX", laps: 2, bike: 1, get: lazy(() => makeCourse(mxPts(), 5)), chute: 1, grid: Array.from({ length: 10 }, (_, i) => ({ u: 306, v: 322 + (i % 2 ? 1 : -1) * (0.8 + (i >> 1) * 1.6) })) },
   westside: { name: "Westside Grand Prix", type: "Street race", place: "Kinnick Ave", laps: 2, get: lazy(() => makeCourse(streets([[-360, 1240], [-360, 940], [40, 940], [40, 1540], [-360, 1540]], 17), 6.6)) }
 };
 var gridOf = (id) => COURSES[id].grid || Array.from({ length: 10 }, (_, i) => ({ s: -8 - i * 8, lat: i % 2 ? 2.7 : -2.7 }));
@@ -4035,6 +4190,7 @@ var PEOPLE = [
   { id: "safe", label: "Careful", k: 0.9, gas: 0.94, nerve: 0.2, slip: 0.012, grudge: 0.15, react: [0.3, 0.5] }
 ];
 var RACERS = ["R. Kowalski", "D. Okafor", "M. Lindqvist", "T. Alvarez", "J. Whitfield", "S. Nakamura", "C. Brandt", "L. Moreau", "P. Schultz", "A. Haddad", "K. Olsen", "B. Castellano"];
+var BIKES = ["crf450r", "yz450f", "kx450", "ktm450", "rmz450"];
 var RACE_CARS = ["c5", "supra", "r34", "rx7", "challenger", "p993", "m3e30", "gt500", "s13", "evo5", "nsx", "m3e46", "evo9", "e55", "srt10"];
 var COATS = ["#c20d12", "#0d3fae", "#eceeed", "#ee5a08", "#0c7a38", "#5a1a9c", "#0c0d10", "#a4a8ad", "#6b7d2a", "#1a9fb0"];
 var CARS = ["c5", "supra", "r34", "rx7", "challenger", "p993", "m3e30", "gt500", "s13", "evo5", "miata", "nsx", "m3e46", "evo9", "e55", "light92", "light04", "raptor", "srt10", "silverado", "tacoma", "jeep", "tahoe", "x5", "g500", "ssilv", "impala", "crf450r", "yz450f", "kx450", "ktm450", "rmz450"];
@@ -4045,7 +4201,7 @@ var cleanName = (s, max = 18, or = "Driver") => {
 var ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 var CODE_LEN = 6;
 var cleanCode = (s) => String(s ?? "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 12);
-var WHY = { full: "That server is full.", gone: "That server is no longer open.", code: "No server has that code. Check it and try again.", version: "The game has been updated. Reload the page to play online.", banned: "The owner removed you from this server.", slow: "Too many tries. Wait a minute and try again.", owner: "Only the owner of this server can change that.", many: "You already have a server open. Close it first.", busy: "There are too many servers open right now. Join one instead.", racefull: "That race is full.", racegone: "That race has already started.", raceon: "There is already a race on that course.", inrace: "You are already in a race.", bad: "That did not work. Try again.", dup: "You are already in this server from another window." };
+var WHY = { full: "That server is full.", gone: "That server is no longer open.", code: "No server has that code. Check it and try again.", version: "The game has been updated. Reload the page to play online.", banned: "The owner removed you from this server.", slow: "Too many tries. Wait a minute and try again.", owner: "Only the owner of this server can change that.", many: "You already have a server open. Close it first.", busy: "There are too many servers open right now. Join one instead.", racefull: "That race is full.", bikes: "That race is for dirt bikes only. Switch to a dirt bike in the garage first.", racegone: "That race has already started.", raceon: "There is already a race on that course.", inrace: "You are already in a race.", bad: "That did not work. Try again.", dup: "You are already in this server from another window." };
 
 // src/net/proto.js
 var SIZE = 53;
@@ -4160,13 +4316,13 @@ function generateUUID() {
   const uuid = _lut[d0 & 255] + _lut[d0 >> 8 & 255] + _lut[d0 >> 16 & 255] + _lut[d0 >> 24 & 255] + "-" + _lut[d1 & 255] + _lut[d1 >> 8 & 255] + "-" + _lut[d1 >> 16 & 15 | 64] + _lut[d1 >> 24 & 255] + "-" + _lut[d2 & 63 | 128] + _lut[d2 >> 8 & 255] + "-" + _lut[d2 >> 16 & 255] + _lut[d2 >> 24 & 255] + _lut[d3 & 255] + _lut[d3 >> 8 & 255] + _lut[d3 >> 16 & 255] + _lut[d3 >> 24 & 255];
   return uuid.toLowerCase();
 }
-function clamp2(value, min, max) {
+function clamp3(value, min, max) {
   return Math.max(min, Math.min(max, value));
 }
 function euclideanModulo(n, m) {
   return (n % m + m) % m;
 }
-function lerp2(x, y, t) {
+function lerp3(x, y, t) {
   return (1 - t) * x + t * y;
 }
 var Vector2 = class _Vector2 {
@@ -4371,7 +4527,7 @@ var Vector2 = class _Vector2 {
     const denominator = Math.sqrt(this.lengthSq() * v.lengthSq());
     if (denominator === 0) return Math.PI / 2;
     const theta = this.dot(v) / denominator;
-    return Math.acos(clamp2(theta, -1, 1));
+    return Math.acos(clamp3(theta, -1, 1));
   }
   distanceTo(v) {
     return Math.sqrt(this.distanceToSquared(v));
@@ -5383,7 +5539,7 @@ var Quaternion = class {
     return this.normalize();
   }
   angleTo(q) {
-    return 2 * Math.acos(Math.abs(clamp2(this.dot(q), -1, 1)));
+    return 2 * Math.acos(Math.abs(clamp3(this.dot(q), -1, 1)));
   }
   rotateTowards(q, step) {
     const angle = this.angleTo(q);
@@ -5852,7 +6008,7 @@ var Vector3 = class _Vector3 {
     const denominator = Math.sqrt(this.lengthSq() * v.lengthSq());
     if (denominator === 0) return Math.PI / 2;
     const theta = this.dot(v) / denominator;
-    return Math.acos(clamp2(theta, -1, 1));
+    return Math.acos(clamp3(theta, -1, 1));
   }
   distanceTo(v) {
     return Math.sqrt(this.distanceToSquared(v));
@@ -6799,7 +6955,7 @@ var Euler = class _Euler {
     const m31 = te[2], m32 = te[6], m33 = te[10];
     switch (order) {
       case "XYZ":
-        this._y = Math.asin(clamp2(m13, -1, 1));
+        this._y = Math.asin(clamp3(m13, -1, 1));
         if (Math.abs(m13) < 0.9999999) {
           this._x = Math.atan2(-m23, m33);
           this._z = Math.atan2(-m12, m11);
@@ -6809,7 +6965,7 @@ var Euler = class _Euler {
         }
         break;
       case "YXZ":
-        this._x = Math.asin(-clamp2(m23, -1, 1));
+        this._x = Math.asin(-clamp3(m23, -1, 1));
         if (Math.abs(m23) < 0.9999999) {
           this._y = Math.atan2(m13, m33);
           this._z = Math.atan2(m21, m22);
@@ -6819,7 +6975,7 @@ var Euler = class _Euler {
         }
         break;
       case "ZXY":
-        this._x = Math.asin(clamp2(m32, -1, 1));
+        this._x = Math.asin(clamp3(m32, -1, 1));
         if (Math.abs(m32) < 0.9999999) {
           this._y = Math.atan2(-m31, m33);
           this._z = Math.atan2(-m12, m22);
@@ -6829,7 +6985,7 @@ var Euler = class _Euler {
         }
         break;
       case "ZYX":
-        this._y = Math.asin(-clamp2(m31, -1, 1));
+        this._y = Math.asin(-clamp3(m31, -1, 1));
         if (Math.abs(m31) < 0.9999999) {
           this._x = Math.atan2(m32, m33);
           this._z = Math.atan2(m21, m11);
@@ -6839,7 +6995,7 @@ var Euler = class _Euler {
         }
         break;
       case "YZX":
-        this._z = Math.asin(clamp2(m21, -1, 1));
+        this._z = Math.asin(clamp3(m21, -1, 1));
         if (Math.abs(m21) < 0.9999999) {
           this._x = Math.atan2(-m23, m22);
           this._y = Math.atan2(-m31, m11);
@@ -6849,7 +7005,7 @@ var Euler = class _Euler {
         }
         break;
       case "XZY":
-        this._z = Math.asin(-clamp2(m12, -1, 1));
+        this._z = Math.asin(-clamp3(m12, -1, 1));
         if (Math.abs(m12) < 0.9999999) {
           this._x = Math.atan2(m32, m22);
           this._y = Math.atan2(m13, m11);
@@ -7390,8 +7546,8 @@ var Object3D = class _Object3D extends EventDispatcher {
         const shapes = parameters.shapes;
         if (Array.isArray(shapes)) {
           for (let i = 0, l = shapes.length; i < l; i++) {
-            const shape = shapes[i];
-            serialize(meta.shapes, shape);
+            const shape2 = shapes[i];
+            serialize(meta.shapes, shape2);
           }
         } else {
           serialize(meta.shapes, shapes);
@@ -7701,8 +7857,8 @@ var Color = class {
   }
   setHSL(h, s, l, colorSpace = ColorManagement.workingColorSpace) {
     h = euclideanModulo(h, 1);
-    s = clamp2(s, 0, 1);
-    l = clamp2(l, 0, 1);
+    s = clamp3(s, 0, 1);
+    l = clamp3(l, 0, 1);
     if (s === 0) {
       this.r = this.g = this.b = l;
     } else {
@@ -7824,7 +7980,7 @@ var Color = class {
   }
   getHex(colorSpace = SRGBColorSpace) {
     ColorManagement.fromWorkingColorSpace(_color.copy(this), colorSpace);
-    return Math.round(clamp2(_color.r * 255, 0, 255)) * 65536 + Math.round(clamp2(_color.g * 255, 0, 255)) * 256 + Math.round(clamp2(_color.b * 255, 0, 255));
+    return Math.round(clamp3(_color.r * 255, 0, 255)) * 65536 + Math.round(clamp3(_color.g * 255, 0, 255)) * 256 + Math.round(clamp3(_color.b * 255, 0, 255));
   }
   getHexString(colorSpace = SRGBColorSpace) {
     return ("000000" + this.getHex(colorSpace).toString(16)).slice(-6);
@@ -7930,9 +8086,9 @@ var Color = class {
   lerpHSL(color, alpha) {
     this.getHSL(_hslA);
     color.getHSL(_hslB);
-    const h = lerp2(_hslA.h, _hslB.h, alpha);
-    const s = lerp2(_hslA.s, _hslB.s, alpha);
-    const l = lerp2(_hslA.l, _hslB.l, alpha);
+    const h = lerp3(_hslA.h, _hslB.h, alpha);
+    const s = lerp3(_hslA.s, _hslB.s, alpha);
+    const l = lerp3(_hslA.l, _hslB.l, alpha);
     this.setHSL(h, s, l);
     return this;
   }
@@ -8917,13 +9073,13 @@ var Curve = class {
       vec.crossVectors(tangents[i - 1], tangents[i]);
       if (vec.length() > Number.EPSILON) {
         vec.normalize();
-        const theta = Math.acos(clamp2(tangents[i - 1].dot(tangents[i]), -1, 1));
+        const theta = Math.acos(clamp3(tangents[i - 1].dot(tangents[i]), -1, 1));
         normals[i].applyMatrix4(mat.makeRotationAxis(vec, theta));
       }
       binormals[i].crossVectors(tangents[i], normals[i]);
     }
     if (closed === true) {
-      let theta = Math.acos(clamp2(normals[0].dot(normals[segments]), -1, 1));
+      let theta = Math.acos(clamp3(normals[0].dot(normals[segments]), -1, 1));
       theta /= segments;
       if (tangents[0].dot(vec.crossVectors(normals[0], normals[segments])) > 0) {
         theta = -theta;
@@ -9664,8 +9820,8 @@ var Loader = class {
     this.withCredentials = value;
     return this;
   }
-  setPath(path2) {
-    this.path = path2;
+  setPath(path3) {
+    this.path = path3;
     return this;
   }
   setResourcePath(resourcePath) {
@@ -9691,10 +9847,10 @@ var _trackRe = new RegExp(
 );
 var _supportedObjectNames = ["material", "materials", "bones", "map"];
 var Composite = class {
-  constructor(targetGroup, path2, optionalParsedPath) {
-    const parsedPath = optionalParsedPath || PropertyBinding.parseTrackName(path2);
+  constructor(targetGroup, path3, optionalParsedPath) {
+    const parsedPath = optionalParsedPath || PropertyBinding.parseTrackName(path3);
     this._targetGroup = targetGroup;
-    this._bindings = targetGroup.subscribe_(path2, parsedPath);
+    this._bindings = targetGroup.subscribe_(path3, parsedPath);
   }
   getValue(array, offset) {
     this.bind();
@@ -9721,19 +9877,19 @@ var Composite = class {
   }
 };
 var PropertyBinding = class _PropertyBinding {
-  constructor(rootNode, path2, parsedPath) {
-    this.path = path2;
-    this.parsedPath = parsedPath || _PropertyBinding.parseTrackName(path2);
+  constructor(rootNode, path3, parsedPath) {
+    this.path = path3;
+    this.parsedPath = parsedPath || _PropertyBinding.parseTrackName(path3);
     this.node = _PropertyBinding.findNode(rootNode, this.parsedPath.nodeName);
     this.rootNode = rootNode;
     this.getValue = this._getValue_unbound;
     this.setValue = this._setValue_unbound;
   }
-  static create(root, path2, parsedPath) {
+  static create(root, path3, parsedPath) {
     if (!(root && root.isAnimationObjectGroup)) {
-      return new _PropertyBinding(root, path2, parsedPath);
+      return new _PropertyBinding(root, path3, parsedPath);
     } else {
-      return new _PropertyBinding.Composite(root, path2, parsedPath);
+      return new _PropertyBinding.Composite(root, path3, parsedPath);
     }
   }
   /**
@@ -10077,11 +10233,11 @@ var PIER = { x0: 676, x1: 1064, z: 1340 };
 var LANDINGS = [{ z: 1190, side: -1, name: "RIVER TOURS" }, { z: 1490, side: -1, name: "OLD TOWN LANDING" }, { z: 1590, side: 1, name: "NORTH AVE LANDING" }, { z: 1290, side: 1, name: "MONROE LANDING" }, { z: 990, side: 1, name: "GRAND LANDING" }];
 
 // src/net/boatsim.js
-var clamp3 = (v, a, b) => Math.max(a, Math.min(b, v));
-var lerp3 = (a, b, t) => a + (b - a) * t;
+var clamp4 = (v, a, b) => Math.max(a, Math.min(b, v));
+var lerp4 = (a, b, t) => a + (b - a) * t;
 var V = (x = 0, y = 0, z = 0) => new Vector3(x, y, z);
-var ss = (a, b, x) => {
-  const t = clamp3((x - a) / (b - a), 0, 1);
+var ss2 = (a, b, x) => {
+  const t = clamp4((x - a) / (b - a), 0, 1);
   return t * t * (3 - 2 * t);
 };
 var rand = (a, b) => a + Math.random() * (b - a);
@@ -10122,7 +10278,7 @@ function stepBoats(self2, dt) {
     turn -= Math.round(turn / 6.28318) * 6.28318;
     let v = b.T.v * (1 - 0.35 * Math.min(1, Math.abs(turn) * 1.1));
     const dock = Math.max(0, Math.max(PIER.x0 - 20 - p.x, p.x - PIER.x1 - 10, Math.abs(p.z - PIER.z) - 95));
-    if (dock < 30) v = Math.min(v, lerp3(2.6, b.T.v, dock / 30));
+    if (dock < 30) v = Math.min(v, lerp4(2.6, b.T.v, dock / 30));
     v *= 1 - 0.35 * self2.env.S.storm;
     let give = 0;
     for (const o of self2.boats) if (o !== b && o.on) {
@@ -10132,7 +10288,7 @@ function stepBoats(self2, dt) {
         give = 5;
       }
     }
-    b.off += clamp3(give - b.off, -1.1 * dt, 1.1 * dt);
+    b.off += clamp4(give - b.off, -1.1 * dt, 1.1 * dt);
     if (b.wait > 0) {
       b.wait -= dt;
       v = 0;
@@ -10147,7 +10303,7 @@ function stepBoats(self2, dt) {
       if (g < 60) v = Math.min(v, Math.sqrt(2 * 0.32 * Math.max(0, g)) + 0.15);
       if (g < 0.8 && b.v < 0.5) b.wait = rand(35, 110);
     }
-    b.v += clamp3(v - b.v, -0.7 * dt, 0.55 * dt);
+    b.v += clamp4(v - b.v, -0.7 * dt, 0.55 * dt);
     b.s += b.v * dt;
     b.yaw = yaw;
     b.turn = turn;
@@ -10160,14 +10316,14 @@ var S = 113.1;
 var NL = 126.9;
 var EB = 1781.4;
 var WB = 1768.6;
-var path = (lake) => {
+var path2 = (lake) => {
   const P = [], line = (x0, z0, x1, z1) => {
     const n2 = Math.ceil(Math.hypot(x1 - x0, z1 - z0) / 2);
-    for (let i = 0; i < n2; i++) P.push([lerp3(x0, x1, i / n2), lerp3(z0, z1, i / n2)]);
+    for (let i = 0; i < n2; i++) P.push([lerp4(x0, x1, i / n2), lerp4(z0, z1, i / n2)]);
   }, arc = (cx, cz, r, a0, a1) => {
     const n2 = Math.ceil(Math.abs(a1 - a0) * r / 1.2);
     for (let i = 0; i < n2; i++) {
-      const a = lerp3(a0, a1, i / n2);
+      const a = lerp4(a0, a1, i / n2);
       P.push([cx + Math.cos(a) * r, cz + Math.sin(a) * r]);
     }
   }, pi = Math.PI;
@@ -10223,8 +10379,8 @@ function pt(R, s, o) {
     else b = m - 1;
   }
   const p = R.P[a], q = R.P[(a + 1) % R.P.length], t = (s - R.D[a]) / (R.D[a + 1] - R.D[a]);
-  o[0] = lerp3(p[0], q[0], t);
-  o[1] = lerp3(p[1], q[1], t);
+  o[0] = lerp4(p[0], q[0], t);
+  o[1] = lerp4(p[1], q[1], t);
   return o;
 }
 function at(b) {
@@ -10257,7 +10413,7 @@ function stepTours(self2, dt, swimmers) {
       }
     } else {
       if (g < 70) v = Math.min(v, Math.sqrt(2 * 0.1 * Math.max(0, g)) + 0.1);
-      if (g < 46) off = 1.12 * ss(46, 16, g);
+      if (g < 46) off = 1.12 * ss2(46, 16, g);
       if (g < 0.5) {
         b.wait = rand(...b.r.wait);
         b.v = 0;
@@ -10267,7 +10423,7 @@ function stepTours(self2, dt, swimmers) {
         v = Math.min(v, 0.8);
       }
     }
-    b.off += clamp3(off - b.off, -0.16 * dt, 0.16 * dt);
+    b.off += clamp4(off - b.off, -0.16 * dt, 0.16 * dt);
     for (const o of self2.boats) if (o !== b && o.on) {
       const dx = o.x - b.x, dz = o.z - b.z, u = dx * c - dz * n, w = Math.abs(dx * n + dz * c), gap = u - (b.T.L + o.T.L) / 2;
       if (u > 0 && w < 4.4 && gap < 34 && Math.cos(o.yaw - b.yaw) > -0.2) v = Math.min(v, Math.max(0, (gap - 7) * 0.16 + Math.min(o.v, 0.4)));
@@ -10288,7 +10444,7 @@ function stepTours(self2, dt, swimmers) {
     let tw = y2 - b.yaw;
     tw -= Math.round(tw / 6.28318) * 6.28318;
     v = Math.min(v, b.T.v * (1 - 0.62 * Math.min(1, Math.abs(tw) * 1.4)));
-    b.v += clamp3(v - b.v, -(v < b.v - 1.5 ? 0.7 : 0.34) * dt, 0.22 * dt);
+    b.v += clamp4(v - b.v, -(v < b.v - 1.5 ? 0.7 : 0.34) * dt, 0.22 * dt);
     b.v = Math.max(0, b.v);
     b.s += b.v * dt;
     at(b);
@@ -10316,7 +10472,7 @@ var Harbor = class {
       const T = TYPES[r.type], curve = curveOf(r), len = curve.getLength();
       return { i, r, T, curve, len, s: len * (i * 0.37 % 1), v: T.v * 0.6, yaw: 0, wait: 0, off: 0, next: r.fish[0] * len, fi: 0, g: {} };
     }) };
-    const P = [path(0), path(1)];
+    const P = [path2(0), path2(1)];
     this.V = { hold: zones(), boats: FLEET.map((r, i) => {
       const Q = P[r.lake];
       return { i, r, T: KIND[r.kind], R: Q, stops: landingStops(r, Q), on: true, s: r.s * Q.len, v: KIND[r.kind].v * 0.5, wait: 0, next: 0, off: 0, yaw: 0, x: 0, z: 0, t: i * 7 };
@@ -10339,7 +10495,7 @@ var Harbor = class {
   }
   state() {
     const r = (v, k = 100) => Math.round(v * k) / k;
-    return [this.L.boats, this.V.boats].map((A) => A.map((b) => [r(b.s % (b.len || b.R.len)), r(b.v), r(b.wait > 0 ? b.wait : 0, 10), r(b.off), b.fi ?? b.next, r(typeof b.r.fish !== "undefined" ? b.next : b.gone || 0, 10)]));
+    return [this.L.boats, this.V.boats].map((A2) => A2.map((b) => [r(b.s % (b.len || b.R.len)), r(b.v), r(b.wait > 0 ? b.wait : 0, 10), r(b.off), b.fi ?? b.next, r(typeof b.r.fish !== "undefined" ? b.next : b.gone || 0, 10)]));
   }
 };
 var Room = class {
@@ -10613,6 +10769,7 @@ var Room = class {
     if (p.race) return p.no("inrace");
     const C = Object.hasOwn(COURSES, m.course) && COURSES[m.course];
     if (!C || !RACE_CAPS.includes(m.cap)) return p.no("bad");
+    if (C.bike && !BIKES.includes(p.car?.id)) return p.no("bikes");
     if ([...this.races.values()].some((r2) => r2.course === m.course && r2.state !== "over")) return p.no("raceon");
     const laps = Number.isInteger(m.laps) ? Math.max(1, Math.min(LAPS_MAX, m.laps)) : C.laps;
     let id = 1;
@@ -10725,6 +10882,7 @@ var Race = class {
   }
   join(p) {
     if (p.race) return p.no("inrace");
+    if (this.C.bike && !BIKES.includes(p.car?.id)) return p.no("bikes");
     if (this.state !== "lobby") return p.no("racegone");
     if (this.humans.length >= this.cap) return p.no("racefull");
     p.race = this.id;
@@ -10776,7 +10934,7 @@ var Race = class {
   }
   /** the lobby closes: computers take the places nobody took, never more than the race was made for */
   fill() {
-    const names = shuffle(RACERS), cars = shuffle(RACE_CARS), coats = shuffle(COATS), need = this.ai ? this.cap - this.humans.length : 0, kinds = shuffle(PEOPLE), used = /* @__PURE__ */ new Set();
+    const names = shuffle(RACERS), cars = shuffle(this.C.bike ? BIKES : RACE_CARS), coats = shuffle(COATS), need = this.ai ? this.cap - this.humans.length : 0, kinds = shuffle(PEOPLE), used = /* @__PURE__ */ new Set();
     for (const r of this.room.races.values()) for (const e2 of r.bots.keys()) used.add(e2);
     let e = 100;
     for (let i = 0; i < need; i++) {
@@ -10813,7 +10971,7 @@ var Race = class {
     const st = r.eid ? this.bots.get(r.eid).st : p.st, next = (r.cp + 1) % CHECKS;
     if (m.c !== next || !st) return this.refuse(r, "order");
     const q = this.T.on(st.x, st.z), gap = this.T.len / CHECKS, ahead = ((q.s - next * gap) % this.T.len + this.T.len * 1.5) % this.T.len - this.T.len / 2;
-    if (q.d > this.T.half + 22 || Math.abs(ahead) > 60) return this.refuse(r, "place");
+    if (q.d > this.T.half + 22 || Math.abs(ahead) > (!r.n && this.C.chute ? 150 : 60)) return this.refuse(r, "place");
     if (r.n && now - r.at < gap / 110 * 1e3) return this.refuse(r, "fast");
     r.cp = next;
     r.n++;
@@ -10834,6 +10992,7 @@ var Race = class {
     r.refused = (r.refused || 0) + 1;
     r.why = why;
     if (r.pid) this.to(r.pid, { t: "cpno", why, cp: r.cp, lap: r.lap });
+    else if (this.host) this.to(this.host, { t: "cpno", key: r.key, why, cp: r.cp, lap: r.lap });
   }
   finish(r, now) {
     r.done = now - this.goAt;
@@ -11008,24 +11167,24 @@ function file(name) {
   return q;
 }
 var web = import_node_http.default.createServer((q, a) => {
-  const u = new URL(q.url, "http://x"), J = (o, c = 200) => {
+  const u = new URL(q.url, "http://x"), J2 = (o, c = 200) => {
     a.writeHead(c, { "content-type": "application/json", "cache-control": "no-store", "access-control-allow-origin": "*" });
     a.end(JSON.stringify(o));
   };
-  if (u.pathname === "/health") return J({ ok: 1, servers: rooms.size, players: [...rooms.values()].reduce((n, r) => n + r.players.size, 0), up: Math.round(process.uptime()), mb: Math.round(process.memoryUsage().rss / 1e6) });
-  if (u.pathname === "/api/servers") return J(list());
+  if (u.pathname === "/health") return J2({ ok: 1, servers: rooms.size, players: [...rooms.values()].reduce((n, r) => n + r.players.size, 0), up: Math.round(process.uptime()), mb: Math.round(process.memoryUsage().rss / 1e6) });
+  if (u.pathname === "/api/servers") return J2(list());
   if (TEST && u.pathname === "/test/crash") {
     const r = rooms.get(u.searchParams.get("id"));
     if (r) r.poison = 1;
-    return J({ ok: !!r });
+    return J2({ ok: !!r });
   }
   if (TEST && u.pathname === "/test/exit") {
-    J({ ok: 1 });
+    J2({ ok: 1 });
     return setTimeout(() => process.exit(7), 50);
   }
   if (TEST && u.pathname === "/test/room") {
     const r = rooms.get(u.searchParams.get("id"));
-    return J(r && { ...r.info(), restored: r.restored || 0, boats: r.harbor.state(), races: [...r.races.values()].map((x) => ({ ...x.card(), run: [...x.runners.values()], host: x.host })) });
+    return J2(r && { ...r.info(), restored: r.restored || 0, boats: r.harbor.state(), races: [...r.races.values()].map((x) => ({ ...x.card(), run: [...x.runners.values()], host: x.host })) });
   }
   let p;
   try {
