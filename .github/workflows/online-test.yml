@@ -1,0 +1,27 @@
+# Two players on two separate machines on the internet, playing the real game at its public address.
+name: Online test
+on:
+  workflow_dispatch:
+    inputs:
+      url: { description: Address of the game, required: true }
+  push:
+    paths: ['test/address.txt']
+permissions: { contents: read }
+jobs:
+  player:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix: { who: [A, B] }
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install playwright && playwright install --with-deps chromium
+      - env: { WHO: '${{ matrix.who }}', RUN: '${{ github.run_number }}', INPUT: '${{ inputs.url }}' }
+        run: |
+          echo "This machine's address on the internet: $(curl -s https://api.ipify.org)"
+          export URL="${INPUT:-$(cat test/address.txt)}"
+          python test/live.py
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: 'pictures-${{ matrix.who }}', path: shots }
