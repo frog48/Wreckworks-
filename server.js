@@ -4116,11 +4116,11 @@ var RATE = 20;
 var SEASONS = ["Summer", "Fall", "Winter", "Spring"];
 var AUTO_WEATHER = {
   Summer: { Clear: 10, Drizzle: 3, Rain: 3, Thunderstorm: 2 },
-  Fall: { Clear: 6, Cloudy: 5, Drizzle: 3, Rain: 3, Thunderstorm: 2 },
+  Fall: { Clear: 6, Cloudy: 5, Fog: 1, Drizzle: 3, Rain: 3, Thunderstorm: 2 },
   Winter: { Clear: 5, Cloudy: 5, Snowy: 5, "Heavy snow": 3, Hail: 1.5 },
-  Spring: { Clear: 6, Cloudy: 4, Drizzle: 4, Rain: 3, Thunderstorm: 2 }
+  Spring: { Clear: 6, Cloudy: 4, Fog: 1, Drizzle: 4, Rain: 3, Thunderstorm: 2 }
 };
-var allowedWeather = (season, w) => season === "Winter" ? /^(Clear|Cloudy|Drizzle|Rain|Snowy|Heavy snow|Hail)$/.test(w) : /^(Clear|Cloudy|Drizzle|Rain|Thunderstorm)$/.test(w);
+var allowedWeather = (season, w) => season === "Winter" ? /^(Clear|Cloudy|Drizzle|Rain|Snowy|Heavy snow|Hail|Fog)$/.test(w) : /^(Clear|Cloudy|Drizzle|Rain|Thunderstorm|Fog)$/.test(w);
 var FLOW = [0, 24, 72, 360];
 var DAY_MS = 86400 / 72 * 1e3;
 var SEASON_DAYS = 5;
