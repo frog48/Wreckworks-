@@ -3909,16 +3909,16 @@ function makeCourse(PTS, HALF) {
     return s / 5;
   });
   const C = { N, len, step: st, P, T, K, off, line, KL, half: HALF };
-  C.on = (x, z, hint = -1) => on(C, x, z, hint);
+  C.on = (x, z2, hint = -1) => on(C, x, z2, hint);
   C.at = (s, lat = 0) => at_(C, s, lat);
   return C;
 }
-function on(C, x, z, hint) {
+function on(C, x, z2, hint) {
   const { P, T, N, step } = C;
   let b = 0, d = 1e18;
   const go = (i0, i1, k) => {
     for (let i = i0; i < i1; i += k) {
-      const q = P[(i + N) % N], e = (q[0] - x) ** 2 + (q[1] - z) ** 2;
+      const q = P[(i + N) % N], e = (q[0] - x) ** 2 + (q[1] - z2) ** 2;
       if (e < d) {
         d = e;
         b = (i + N) % N;
@@ -3932,7 +3932,7 @@ function on(C, x, z, hint) {
     const c = b;
     go(c - 4, c + 5, 1);
   }
-  const p = P[b], t = T[b], u = (x - p[0]) * t[0] + (z - p[1]) * t[1], v = -(x - p[0]) * t[1] + (z - p[1]) * t[0];
+  const p = P[b], t = T[b], u = (x - p[0]) * t[0] + (z2 - p[1]) * t[1], v = -(x - p[0]) * t[1] + (z2 - p[1]) * t[0];
   let s = b * step + u;
   if (s < 0) s += C.len;
   if (s >= C.len) s -= C.len;
@@ -3969,15 +3969,15 @@ var ss = (a, b, x) => {
 };
 var MXF = { x: -1032, z: -332, L: 352, name: "Hollow Creek MX" };
 function path(V2, step = 0.5) {
-  const n = V2.length, raw = [], push = (x, z) => {
+  const n = V2.length, raw = [], push = (x, z2) => {
     const q = raw.at(-1);
-    if (!q || Math.hypot(q[0] - x, q[1] - z) > 1e-4) raw.push([x, z]);
+    if (!q || Math.hypot(q[0] - x, q[1] - z2) > 1e-4) raw.push([x, z2]);
   };
   for (let i = 0; i < n; i++) {
     const a = V2[(i + n - 1) % n], b = V2[i], c = V2[(i + 1) % n], l1 = Math.hypot(b[0] - a[0], b[1] - a[1]), l2 = Math.hypot(c[0] - b[0], c[1] - b[1]), d1 = [(b[0] - a[0]) / l1, (b[1] - a[1]) / l1], d2 = [(c[0] - b[0]) / l2, (c[1] - b[1]) / l2], g = Math.sign(d1[0] * d2[1] - d1[1] * d2[0]) || 1, th = Math.acos(clamp2(d1[0] * d2[0] + d1[1] * d2[1], -1, 1)), r = b[2], t = r * Math.tan(th / 2), p = [b[0] - d1[0] * t, b[1] - d1[1] * t], o = [p[0] - d1[1] * g * r, p[1] + d1[0] * g * r], m = Math.max(2, Math.ceil(r * th / 0.4));
     for (let k = 0; k <= m; k++) {
-      const f = g * th * k / m, x = p[0] - o[0], z = p[1] - o[1];
-      push(o[0] + x * Math.cos(f) - z * Math.sin(f), o[1] + x * Math.sin(f) + z * Math.cos(f));
+      const f = g * th * k / m, x = p[0] - o[0], z2 = p[1] - o[1];
+      push(o[0] + x * Math.cos(f) - z2 * Math.sin(f), o[1] + x * Math.sin(f) + z2 * Math.cos(f));
     }
   }
   raw.push([...raw[0]]);
@@ -4193,9 +4193,10 @@ var RACERS = ["R. Kowalski", "D. Okafor", "M. Lindqvist", "T. Alvarez", "J. Whit
 var BIKES = ["crf450r", "yz450f", "kx450", "ktm450", "rmz450"];
 var RACE_CARS = ["c5", "supra", "r34", "rx7", "challenger", "p993", "m3e30", "gt500", "s13", "evo5", "nsx", "m3e46", "evo9", "e55", "srt10"];
 var COATS = ["#c20d12", "#0d3fae", "#eceeed", "#ee5a08", "#0c7a38", "#5a1a9c", "#0c0d10", "#a4a8ad", "#6b7d2a", "#1a9fb0"];
-var CARS = ["c5", "supra", "r34", "rx7", "challenger", "p993", "m3e30", "gt500", "s13", "evo5", "miata", "nsx", "m3e46", "evo9", "e55", "light92", "light04", "raptor", "srt10", "silverado", "tacoma", "jeep", "tahoe", "x5", "g500", "ssilv", "impala", "crf450r", "yz450f", "kx450", "ktm450", "rmz450", "regera", "m1abrams"];
-var ADMIN_CARS = ["regera", "m1abrams"];
+var CARS = ["c5", "supra", "r34", "rx7", "challenger", "p993", "m3e30", "gt500", "s13", "evo5", "miata", "nsx", "m3e46", "evo9", "e55", "light92", "light04", "raptor", "srt10", "silverado", "tacoma", "jeep", "tahoe", "x5", "g500", "ssilv", "impala", "crf450r", "yz450f", "kx450", "ktm450", "rmz450", "regera", "m1abrams", "f16", "cessna"];
+var ADMIN_CARS = ["regera", "m1abrams", "f16"];
 var TANKS = ["m1abrams"];
+var PLANES = ["f16", "cessna"];
 var ADMIN_SLOTS = ["armor", "turret", "armfin", "rearx", "aerox"];
 var ARMABLE = ["light92", "light04", "raptor", "srt10", "silverado", "tacoma", "ssilv", "jeep", "tahoe", "x5", "g500"];
 var adminOnly = (id, cfg) => ADMIN_CARS.includes(id) || !!cfg && ADMIN_SLOTS.some((k) => k in cfg && cfg[k] !== "none" && cfg[k] !== "stock" && k !== "armfin") || !!cfg && Object.keys(cfg).some((k) => k !== "plateText" && /^adm/i.test(String(cfg[k])));
@@ -4208,7 +4209,7 @@ var cleanName = (s, max = 18, or = "Driver") => {
 var ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 var CODE_LEN = 6;
 var cleanCode = (s) => String(s ?? "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 12);
-var WHY = { name: "Pick a username first.", admin: "Only the frog account can use that.", full: "That server is full.", gone: "That server is no longer open.", code: "No server has that code. Check it and try again.", version: "The game has been updated. Reload the page to play online.", banned: "The owner removed you from this server.", slow: "Too many tries. Wait a minute and try again.", owner: "Only the owner of this server can change that.", many: "You already have a server open. Close it first.", busy: "There are too many servers open right now. Join one instead.", racefull: "That race is full.", bikes: "That race is for dirt bikes only. Switch to a dirt bike in the garage first.", racegone: "That race has already started.", raceon: "There is already a race on that course.", inrace: "You are already in a race.", bad: "That did not work. Try again.", dup: "You are already in this server from another window." };
+var WHY = { plane: "Races are for cars and bikes. Switch vehicles in the garage first", name: "Pick a username first.", admin: "Only the frog account can use that.", full: "That server is full.", gone: "That server is no longer open.", code: "No server has that code. Check it and try again.", version: "The game has been updated. Reload the page to play online.", banned: "The owner removed you from this server.", slow: "Too many tries. Wait a minute and try again.", owner: "Only the owner of this server can change that.", many: "You already have a server open. Close it first.", busy: "There are too many servers open right now. Join one instead.", racefull: "That race is full.", bikes: "That race is for dirt bikes only. Switch to a dirt bike in the garage first.", racegone: "That race has already started.", raceon: "There is already a race on that course.", inrace: "You are already in a race.", bad: "That did not work. Try again.", dup: "You are already in this server from another window." };
 
 // src/net/dragway.js
 var DW = { x: 384, z: 186, len: 402.336, half: 9, lane: 4.4, run: 236, name: "Lakeview Dragway" };
@@ -4250,7 +4251,7 @@ function unpack(D, o) {
   s.tp = D.getUint8(o + 52);
   return s;
 }
-var sane = (s) => [s.x, s.y, s.z, ...s.q].every(Number.isFinite) && Math.abs(s.x) < 6e3 && Math.abs(s.z) < 6e3 && s.y > -60 && s.y < 900 && Math.abs(Math.hypot(...s.q) - 1) < 0.1 && Math.hypot(...s.v) < 190;
+var sane = (s) => [s.x, s.y, s.z, ...s.q].every(Number.isFinite) && Math.abs(s.x) < 9e3 && Math.abs(s.z) < 9e3 && s.y > -60 && s.y < 6e3 && Math.abs(Math.hypot(...s.q) - 1) < 0.1 && Math.hypot(...s.v) < 620;
 
 // node_modules/three/build/three.module.js
 var REVISION = "170";
@@ -5330,69 +5331,69 @@ Texture.DEFAULT_IMAGE = null;
 Texture.DEFAULT_MAPPING = UVMapping;
 Texture.DEFAULT_ANISOTROPY = 1;
 var Quaternion = class {
-  constructor(x = 0, y = 0, z = 0, w = 1) {
+  constructor(x = 0, y = 0, z2 = 0, w = 1) {
     this.isQuaternion = true;
     this._x = x;
     this._y = y;
-    this._z = z;
+    this._z = z2;
     this._w = w;
   }
   static slerpFlat(dst, dstOffset, src0, srcOffset0, src1, srcOffset1, t) {
-    let x0 = src0[srcOffset0 + 0], y0 = src0[srcOffset0 + 1], z0 = src0[srcOffset0 + 2], w0 = src0[srcOffset0 + 3];
-    const x1 = src1[srcOffset1 + 0], y1 = src1[srcOffset1 + 1], z1 = src1[srcOffset1 + 2], w1 = src1[srcOffset1 + 3];
+    let x02 = src0[srcOffset0 + 0], y0 = src0[srcOffset0 + 1], z0 = src0[srcOffset0 + 2], w0 = src0[srcOffset0 + 3];
+    const x12 = src1[srcOffset1 + 0], y1 = src1[srcOffset1 + 1], z1 = src1[srcOffset1 + 2], w1 = src1[srcOffset1 + 3];
     if (t === 0) {
-      dst[dstOffset + 0] = x0;
+      dst[dstOffset + 0] = x02;
       dst[dstOffset + 1] = y0;
       dst[dstOffset + 2] = z0;
       dst[dstOffset + 3] = w0;
       return;
     }
     if (t === 1) {
-      dst[dstOffset + 0] = x1;
+      dst[dstOffset + 0] = x12;
       dst[dstOffset + 1] = y1;
       dst[dstOffset + 2] = z1;
       dst[dstOffset + 3] = w1;
       return;
     }
-    if (w0 !== w1 || x0 !== x1 || y0 !== y1 || z0 !== z1) {
+    if (w0 !== w1 || x02 !== x12 || y0 !== y1 || z0 !== z1) {
       let s = 1 - t;
-      const cos = x0 * x1 + y0 * y1 + z0 * z1 + w0 * w1, dir = cos >= 0 ? 1 : -1, sqrSin = 1 - cos * cos;
+      const cos = x02 * x12 + y0 * y1 + z0 * z1 + w0 * w1, dir = cos >= 0 ? 1 : -1, sqrSin = 1 - cos * cos;
       if (sqrSin > Number.EPSILON) {
         const sin = Math.sqrt(sqrSin), len = Math.atan2(sin, cos * dir);
         s = Math.sin(s * len) / sin;
         t = Math.sin(t * len) / sin;
       }
       const tDir = t * dir;
-      x0 = x0 * s + x1 * tDir;
+      x02 = x02 * s + x12 * tDir;
       y0 = y0 * s + y1 * tDir;
       z0 = z0 * s + z1 * tDir;
       w0 = w0 * s + w1 * tDir;
       if (s === 1 - t) {
-        const f = 1 / Math.sqrt(x0 * x0 + y0 * y0 + z0 * z0 + w0 * w0);
-        x0 *= f;
+        const f = 1 / Math.sqrt(x02 * x02 + y0 * y0 + z0 * z0 + w0 * w0);
+        x02 *= f;
         y0 *= f;
         z0 *= f;
         w0 *= f;
       }
     }
-    dst[dstOffset] = x0;
+    dst[dstOffset] = x02;
     dst[dstOffset + 1] = y0;
     dst[dstOffset + 2] = z0;
     dst[dstOffset + 3] = w0;
   }
   static multiplyQuaternionsFlat(dst, dstOffset, src0, srcOffset0, src1, srcOffset1) {
-    const x0 = src0[srcOffset0];
+    const x02 = src0[srcOffset0];
     const y0 = src0[srcOffset0 + 1];
     const z0 = src0[srcOffset0 + 2];
     const w0 = src0[srcOffset0 + 3];
-    const x1 = src1[srcOffset1];
+    const x12 = src1[srcOffset1];
     const y1 = src1[srcOffset1 + 1];
     const z1 = src1[srcOffset1 + 2];
     const w1 = src1[srcOffset1 + 3];
-    dst[dstOffset] = x0 * w1 + w0 * x1 + y0 * z1 - z0 * y1;
-    dst[dstOffset + 1] = y0 * w1 + w0 * y1 + z0 * x1 - x0 * z1;
-    dst[dstOffset + 2] = z0 * w1 + w0 * z1 + x0 * y1 - y0 * x1;
-    dst[dstOffset + 3] = w0 * w1 - x0 * x1 - y0 * y1 - z0 * z1;
+    dst[dstOffset] = x02 * w1 + w0 * x12 + y0 * z1 - z0 * y1;
+    dst[dstOffset + 1] = y0 * w1 + w0 * y1 + z0 * x12 - x02 * z1;
+    dst[dstOffset + 2] = z0 * w1 + w0 * z1 + x02 * y1 - y0 * x12;
+    dst[dstOffset + 3] = w0 * w1 - x02 * x12 - y0 * y1 - z0 * z1;
     return dst;
   }
   get x() {
@@ -5423,10 +5424,10 @@ var Quaternion = class {
     this._w = value;
     this._onChangeCallback();
   }
-  set(x, y, z, w) {
+  set(x, y, z2, w) {
     this._x = x;
     this._y = y;
-    this._z = z;
+    this._z = z2;
     this._w = w;
     this._onChangeCallback();
     return this;
@@ -5443,15 +5444,15 @@ var Quaternion = class {
     return this;
   }
   setFromEuler(euler, update = true) {
-    const x = euler._x, y = euler._y, z = euler._z, order = euler._order;
+    const x = euler._x, y = euler._y, z2 = euler._z, order = euler._order;
     const cos = Math.cos;
     const sin = Math.sin;
     const c1 = cos(x / 2);
     const c2 = cos(y / 2);
-    const c3 = cos(z / 2);
+    const c3 = cos(z2 / 2);
     const s1 = sin(x / 2);
     const s2 = sin(y / 2);
-    const s3 = sin(z / 2);
+    const s3 = sin(z2 / 2);
     switch (order) {
       case "XYZ":
         this._x = s1 * c2 * c3 + c1 * s2 * s3;
@@ -5625,8 +5626,8 @@ var Quaternion = class {
   slerp(qb, t) {
     if (t === 0) return this;
     if (t === 1) return this.copy(qb);
-    const x = this._x, y = this._y, z = this._z, w = this._w;
-    let cosHalfTheta = w * qb._w + x * qb._x + y * qb._y + z * qb._z;
+    const x = this._x, y = this._y, z2 = this._z, w = this._w;
+    let cosHalfTheta = w * qb._w + x * qb._x + y * qb._y + z2 * qb._z;
     if (cosHalfTheta < 0) {
       this._w = -qb._w;
       this._x = -qb._x;
@@ -5640,7 +5641,7 @@ var Quaternion = class {
       this._w = w;
       this._x = x;
       this._y = y;
-      this._z = z;
+      this._z = z2;
       return this;
     }
     const sqrSinHalfTheta = 1 - cosHalfTheta * cosHalfTheta;
@@ -5649,7 +5650,7 @@ var Quaternion = class {
       this._w = s * w + t * this._w;
       this._x = s * x + t * this._x;
       this._y = s * y + t * this._y;
-      this._z = s * z + t * this._z;
+      this._z = s * z2 + t * this._z;
       this.normalize();
       return this;
     }
@@ -5659,7 +5660,7 @@ var Quaternion = class {
     this._w = w * ratioA + this._w * ratioB;
     this._x = x * ratioA + this._x * ratioB;
     this._y = y * ratioA + this._y * ratioB;
-    this._z = z * ratioA + this._z * ratioB;
+    this._z = z2 * ratioA + this._z * ratioB;
     this._onChangeCallback();
     return this;
   }
@@ -5669,9 +5670,9 @@ var Quaternion = class {
   random() {
     const theta1 = 2 * Math.PI * Math.random();
     const theta2 = 2 * Math.PI * Math.random();
-    const x0 = Math.random();
-    const r1 = Math.sqrt(1 - x0);
-    const r2 = Math.sqrt(x0);
+    const x02 = Math.random();
+    const r1 = Math.sqrt(1 - x02);
+    const r2 = Math.sqrt(x02);
     return this.set(
       r1 * Math.sin(theta1),
       r1 * Math.cos(theta1),
@@ -5722,17 +5723,17 @@ var Quaternion = class {
   }
 };
 var Vector3 = class _Vector3 {
-  constructor(x = 0, y = 0, z = 0) {
+  constructor(x = 0, y = 0, z2 = 0) {
     _Vector3.prototype.isVector3 = true;
     this.x = x;
     this.y = y;
-    this.z = z;
+    this.z = z2;
   }
-  set(x, y, z) {
-    if (z === void 0) z = this.z;
+  set(x, y, z2) {
+    if (z2 === void 0) z2 = this.z;
     this.x = x;
     this.y = y;
-    this.z = z;
+    this.z = z2;
     return this;
   }
   setScalar(scalar) {
@@ -5749,8 +5750,8 @@ var Vector3 = class _Vector3 {
     this.y = y;
     return this;
   }
-  setZ(z) {
-    this.z = z;
+  setZ(z2) {
+    this.z = z2;
     return this;
   }
   setComponent(index, value) {
@@ -5857,23 +5858,23 @@ var Vector3 = class _Vector3 {
     return this.applyQuaternion(_quaternion$4.setFromAxisAngle(axis, angle));
   }
   applyMatrix3(m) {
-    const x = this.x, y = this.y, z = this.z;
+    const x = this.x, y = this.y, z2 = this.z;
     const e = m.elements;
-    this.x = e[0] * x + e[3] * y + e[6] * z;
-    this.y = e[1] * x + e[4] * y + e[7] * z;
-    this.z = e[2] * x + e[5] * y + e[8] * z;
+    this.x = e[0] * x + e[3] * y + e[6] * z2;
+    this.y = e[1] * x + e[4] * y + e[7] * z2;
+    this.z = e[2] * x + e[5] * y + e[8] * z2;
     return this;
   }
   applyNormalMatrix(m) {
     return this.applyMatrix3(m).normalize();
   }
   applyMatrix4(m) {
-    const x = this.x, y = this.y, z = this.z;
+    const x = this.x, y = this.y, z2 = this.z;
     const e = m.elements;
-    const w = 1 / (e[3] * x + e[7] * y + e[11] * z + e[15]);
-    this.x = (e[0] * x + e[4] * y + e[8] * z + e[12]) * w;
-    this.y = (e[1] * x + e[5] * y + e[9] * z + e[13]) * w;
-    this.z = (e[2] * x + e[6] * y + e[10] * z + e[14]) * w;
+    const w = 1 / (e[3] * x + e[7] * y + e[11] * z2 + e[15]);
+    this.x = (e[0] * x + e[4] * y + e[8] * z2 + e[12]) * w;
+    this.y = (e[1] * x + e[5] * y + e[9] * z2 + e[13]) * w;
+    this.z = (e[2] * x + e[6] * y + e[10] * z2 + e[14]) * w;
     return this;
   }
   applyQuaternion(q) {
@@ -5894,11 +5895,11 @@ var Vector3 = class _Vector3 {
     return this.applyMatrix4(camera.projectionMatrixInverse).applyMatrix4(camera.matrixWorld);
   }
   transformDirection(m) {
-    const x = this.x, y = this.y, z = this.z;
+    const x = this.x, y = this.y, z2 = this.z;
     const e = m.elements;
-    this.x = e[0] * x + e[4] * y + e[8] * z;
-    this.y = e[1] * x + e[5] * y + e[9] * z;
-    this.z = e[2] * x + e[6] * y + e[10] * z;
+    this.x = e[0] * x + e[4] * y + e[8] * z2;
+    this.y = e[1] * x + e[5] * y + e[9] * z2;
+    this.z = e[2] * x + e[6] * y + e[10] * z2;
     return this.normalize();
   }
   divide(v) {
@@ -6308,10 +6309,10 @@ var Matrix4 = class _Matrix4 {
   }
   makeRotationFromEuler(euler) {
     const te = this.elements;
-    const x = euler.x, y = euler.y, z = euler.z;
+    const x = euler.x, y = euler.y, z2 = euler.z;
     const a = Math.cos(x), b = Math.sin(x);
     const c = Math.cos(y), d = Math.sin(y);
-    const e = Math.cos(z), f = Math.sin(z);
+    const e = Math.cos(z2), f = Math.sin(z2);
     if (euler.order === "XYZ") {
       const ae = a * e, af = a * f, be = b * e, bf = b * f;
       te[0] = c * e;
@@ -6508,7 +6509,7 @@ var Matrix4 = class _Matrix4 {
     te[14] = tmp2;
     return this;
   }
-  setPosition(x, y, z) {
+  setPosition(x, y, z2) {
     const te = this.elements;
     if (x.isVector3) {
       te[12] = x.x;
@@ -6517,7 +6518,7 @@ var Matrix4 = class _Matrix4 {
     } else {
       te[12] = x;
       te[13] = y;
-      te[14] = z;
+      te[14] = z2;
     }
     return this;
   }
@@ -6546,19 +6547,19 @@ var Matrix4 = class _Matrix4 {
   }
   scale(v) {
     const te = this.elements;
-    const x = v.x, y = v.y, z = v.z;
+    const x = v.x, y = v.y, z2 = v.z;
     te[0] *= x;
     te[4] *= y;
-    te[8] *= z;
+    te[8] *= z2;
     te[1] *= x;
     te[5] *= y;
-    te[9] *= z;
+    te[9] *= z2;
     te[2] *= x;
     te[6] *= y;
-    te[10] *= z;
+    te[10] *= z2;
     te[3] *= x;
     te[7] *= y;
-    te[11] *= z;
+    te[11] *= z2;
     return this;
   }
   getMaxScaleOnAxis() {
@@ -6568,7 +6569,7 @@ var Matrix4 = class _Matrix4 {
     const scaleZSq = te[8] * te[8] + te[9] * te[9] + te[10] * te[10];
     return Math.sqrt(Math.max(scaleXSq, scaleYSq, scaleZSq));
   }
-  makeTranslation(x, y, z) {
+  makeTranslation(x, y, z2) {
     if (x.isVector3) {
       this.set(
         1,
@@ -6601,7 +6602,7 @@ var Matrix4 = class _Matrix4 {
         0,
         0,
         1,
-        z,
+        z2,
         0,
         0,
         0,
@@ -6680,20 +6681,20 @@ var Matrix4 = class _Matrix4 {
     const c = Math.cos(angle);
     const s = Math.sin(angle);
     const t = 1 - c;
-    const x = axis.x, y = axis.y, z = axis.z;
+    const x = axis.x, y = axis.y, z2 = axis.z;
     const tx = t * x, ty = t * y;
     this.set(
       tx * x + c,
-      tx * y - s * z,
-      tx * z + s * y,
+      tx * y - s * z2,
+      tx * z2 + s * y,
       0,
-      tx * y + s * z,
+      tx * y + s * z2,
       ty * y + c,
-      ty * z - s * x,
+      ty * z2 - s * x,
       0,
-      tx * z - s * y,
-      ty * z + s * x,
-      t * z * z + c,
+      tx * z2 - s * y,
+      ty * z2 + s * x,
+      t * z2 * z2 + c,
       0,
       0,
       0,
@@ -6702,7 +6703,7 @@ var Matrix4 = class _Matrix4 {
     );
     return this;
   }
-  makeScale(x, y, z) {
+  makeScale(x, y, z2) {
     this.set(
       x,
       0,
@@ -6714,7 +6715,7 @@ var Matrix4 = class _Matrix4 {
       0,
       0,
       0,
-      z,
+      z2,
       0,
       0,
       0,
@@ -6746,11 +6747,11 @@ var Matrix4 = class _Matrix4 {
   }
   compose(position, quaternion, scale) {
     const te = this.elements;
-    const x = quaternion._x, y = quaternion._y, z = quaternion._z, w = quaternion._w;
-    const x2 = x + x, y2 = y + y, z2 = z + z;
-    const xx = x * x2, xy = x * y2, xz = x * z2;
-    const yy = y * y2, yz = y * z2, zz = z * z2;
-    const wx = w * x2, wy = w * y2, wz = w * z2;
+    const x = quaternion._x, y = quaternion._y, z2 = quaternion._z, w = quaternion._w;
+    const x2 = x + x, y2 = y + y, z22 = z2 + z2;
+    const xx = x * x2, xy = x * y2, xz = x * z22;
+    const yy = y * y2, yz = y * z22, zz = z2 * z22;
+    const wx = w * x2, wy = w * y2, wz = w * z22;
     const sx = scale.x, sy = scale.y, sz = scale.z;
     te[0] = (1 - (yy + zz)) * sx;
     te[1] = (xy + wz) * sx;
@@ -6840,12 +6841,12 @@ var Matrix4 = class _Matrix4 {
     const p = 1 / (far - near);
     const x = (right + left) * w;
     const y = (top + bottom) * h;
-    let z, zInv;
+    let z2, zInv;
     if (coordinateSystem === WebGLCoordinateSystem) {
-      z = (far + near) * p;
+      z2 = (far + near) * p;
       zInv = -2 * p;
     } else if (coordinateSystem === WebGPUCoordinateSystem) {
-      z = near * p;
+      z2 = near * p;
       zInv = -1 * p;
     } else {
       throw new Error("THREE.Matrix4.makeOrthographic(): Invalid coordinate system: " + coordinateSystem);
@@ -6861,7 +6862,7 @@ var Matrix4 = class _Matrix4 {
     te[2] = 0;
     te[6] = 0;
     te[10] = zInv;
-    te[14] = -z;
+    te[14] = -z2;
     te[3] = 0;
     te[7] = 0;
     te[11] = 0;
@@ -6913,11 +6914,11 @@ var _z = /* @__PURE__ */ new Vector3();
 var _matrix$2 = /* @__PURE__ */ new Matrix4();
 var _quaternion$3 = /* @__PURE__ */ new Quaternion();
 var Euler = class _Euler {
-  constructor(x = 0, y = 0, z = 0, order = _Euler.DEFAULT_ORDER) {
+  constructor(x = 0, y = 0, z2 = 0, order = _Euler.DEFAULT_ORDER) {
     this.isEuler = true;
     this._x = x;
     this._y = y;
-    this._z = z;
+    this._z = z2;
     this._order = order;
   }
   get x() {
@@ -6948,10 +6949,10 @@ var Euler = class _Euler {
     this._order = value;
     this._onChangeCallback();
   }
-  set(x, y, z, order = this._order) {
+  set(x, y, z2, order = this._order) {
     this._x = x;
     this._y = y;
-    this._z = z;
+    this._z = z2;
     this._order = order;
     this._onChangeCallback();
     return this;
@@ -7262,11 +7263,11 @@ var Object3D = class _Object3D extends EventDispatcher {
     this.updateWorldMatrix(true, false);
     return vector.applyMatrix4(_m1$3.copy(this.matrixWorld).invert());
   }
-  lookAt(x, y, z) {
+  lookAt(x, y, z2) {
     if (x.isVector3) {
       _target.copy(x);
     } else {
-      _target.set(x, y, z);
+      _target.set(x, y, z2);
     }
     const parent = this.parent;
     this.updateWorldMatrix(true, false);
@@ -9140,22 +9141,22 @@ var Curve = class {
 };
 function CubicPoly() {
   let c0 = 0, c1 = 0, c2 = 0, c3 = 0;
-  function init(x0, x1, t0, t1) {
-    c0 = x0;
+  function init(x02, x12, t0, t1) {
+    c0 = x02;
     c1 = t0;
-    c2 = -3 * x0 + 3 * x1 - 2 * t0 - t1;
-    c3 = 2 * x0 - 2 * x1 + t0 + t1;
+    c2 = -3 * x02 + 3 * x12 - 2 * t0 - t1;
+    c3 = 2 * x02 - 2 * x12 + t0 + t1;
   }
   return {
-    initCatmullRom: function(x0, x1, x2, x3, tension) {
-      init(x1, x2, tension * (x2 - x0), tension * (x3 - x1));
+    initCatmullRom: function(x02, x12, x2, x3, tension) {
+      init(x12, x2, tension * (x2 - x02), tension * (x3 - x12));
     },
-    initNonuniformCatmullRom: function(x0, x1, x2, x3, dt0, dt1, dt2) {
-      let t1 = (x1 - x0) / dt0 - (x2 - x0) / (dt0 + dt1) + (x2 - x1) / dt1;
-      let t2 = (x2 - x1) / dt1 - (x3 - x1) / (dt1 + dt2) + (x3 - x2) / dt2;
+    initNonuniformCatmullRom: function(x02, x12, x2, x3, dt0, dt1, dt2) {
+      let t1 = (x12 - x02) / dt0 - (x2 - x02) / (dt0 + dt1) + (x2 - x12) / dt1;
+      let t2 = (x2 - x12) / dt1 - (x3 - x12) / (dt1 + dt2) + (x3 - x2) / dt2;
       t1 *= dt1;
       t2 *= dt1;
-      init(x1, x2, t1, t2);
+      init(x12, x2, t1, t2);
     },
     calc: function(t) {
       const t2 = t * t;
@@ -10254,7 +10255,7 @@ var LANDINGS = [{ z: 1190, side: -1, name: "RIVER TOURS" }, { z: 1490, side: -1,
 // src/net/boatsim.js
 var clamp4 = (v, a, b) => Math.max(a, Math.min(b, v));
 var lerp4 = (a, b, t) => a + (b - a) * t;
-var V = (x = 0, y = 0, z = 0) => new Vector3(x, y, z);
+var V = (x = 0, y = 0, z2 = 0) => new Vector3(x, y, z2);
 var ss2 = (a, b, x) => {
   const t = clamp4((x - a) / (b - a), 0, 1);
   return t * t * (3 - 2 * t);
@@ -10336,9 +10337,9 @@ var NL = 126.9;
 var EB = 1781.4;
 var WB = 1768.6;
 var path2 = (lake) => {
-  const P = [], line = (x0, z0, x1, z1) => {
-    const n2 = Math.ceil(Math.hypot(x1 - x0, z1 - z0) / 2);
-    for (let i = 0; i < n2; i++) P.push([lerp4(x0, x1, i / n2), lerp4(z0, z1, i / n2)]);
+  const P = [], line = (x02, z0, x12, z1) => {
+    const n2 = Math.ceil(Math.hypot(x12 - x02, z1 - z0) / 2);
+    for (let i = 0; i < n2; i++) P.push([lerp4(x02, x12, i / n2), lerp4(z0, z1, i / n2)]);
   }, arc = (cx, cz, r, a0, a1) => {
     const n2 = Math.ceil(Math.abs(a1 - a0) * r / 1.2);
     for (let i = 0; i < n2; i++) {
@@ -10451,8 +10452,8 @@ function stepTours(self2, dt, swimmers) {
       const dx = me.x - b.x, dz = me.z - b.z, u = dx * c - dz * n, w = Math.abs(dx * n + dz * c);
       if (u > 0 && w < b.T.B && u < b.T.L / 2 + 26) v = Math.min(v, Math.max(0, (u - b.T.L / 2 - 5) * 0.14));
     }
-    ZONES.forEach((z, i) => {
-      const inn = (x, q, m) => x > z[0] - m && x < z[2] + m && q > z[1] - m && q < z[3] + m, p = pt(b.R, b.s + b.T.L / 2 + 16, [0, 0]), here = inn(b.x, b.z, b.T.L / 2), soon = inn(p[0], p[1], 0);
+    ZONES.forEach((z2, i) => {
+      const inn = (x, q, m) => x > z2[0] - m && x < z2[2] + m && q > z2[1] - m && q < z2[3] + m, p = pt(b.R, b.s + b.T.L / 2 + 16, [0, 0]), here = inn(b.x, b.z, b.T.L / 2), soon = inn(p[0], p[1], 0);
       if (self2.hold[i] === b && !here && !soon) self2.hold[i] = null;
       if (soon || here) {
         if (!self2.hold[i]) self2.hold[i] = b;
@@ -10469,6 +10470,16 @@ function stepTours(self2, dt, swimmers) {
     at(b);
   }
 }
+
+// src/net/airfield.js
+var z = 150;
+var x1 = -760;
+var x0 = -1430;
+var A1 = -812;
+var GZ = z + 98;
+var AIR = { x0, x1, z, half: 11.5, apron: [A1 - 118, A1], box: { x0: x0 - 90, x1: -638, z0: z - 66, z1: z + 148 }, gate: [-646, GZ], lane: [[A1 + 34, GZ - 3.2, -613, GZ + 3.2]], path: [[-613, GZ], [-646, GZ], [A1 + 30, GZ], [A1 + 4, GZ], [A1 - 8, z + 86], [A1 - 8, z + 52], [x1 - 34, z + 52]], turn: [-615.5, 270] };
+var STANDS = Array.from({ length: 8 }, (_, i) => ({ x: x0 + 14 + i * 18.5, z: z + 57, yaw: Math.PI / 2 }));
+var LINE = { z: z + 30, x0: x0 - 6, x1: x0 + 156, w: 7, ends: [x0 + 2, x0 + 149] };
 
 // server/room.js
 var import_node_crypto = require("node:crypto");
@@ -10677,10 +10688,20 @@ var Room = class {
           p.refused = (p.refused || 0) + 1;
           return p.no("admin");
         }
+        const again = p.plane && p.st && p.car?.id === m.id, armsWas = p.arms;
         p.shellAt = 0;
         p.shells = 0;
         p.tank = p.admin && TANKS.includes(m.id);
-        p.gun = p.tank ? { n: 6, t: Date.now(), rate: 21 } : p.admin && ARMABLE.includes(m.id) && m.cfg.armor === "heavy" && m.cfg.turret === "m2" ? { n: 6, t: Date.now() } : null;
+        p.plane = PLANES.includes(m.id);
+        p.jet = p.plane && p.admin && m.id === "f16";
+        p.arms = p.jet ? { left: { rk: 40, sk: 2, dr: 2 }, at: {}, fly: /* @__PURE__ */ new Map() } : null;
+        if (again) p.arms = armsWas;
+        else if (p.plane) {
+          p.st = null;
+          p.stand = -1;
+          p.standAt = 0;
+        }
+        p.gun = p.jet ? { n: 8, t: Date.now(), rate: 24, reach: 1150 } : p.tank ? { n: 6, t: Date.now(), rate: 21 } : p.admin && ARMABLE.includes(m.id) && m.cfg.armor === "heavy" && m.cfg.turret === "m2" ? { n: 6, t: Date.now() } : null;
         p.car = { id: m.id, cfg: m.cfg };
         p.dmg = null;
         p.dirt = null;
@@ -10715,13 +10736,13 @@ var Room = class {
         const s = [];
         for (const h of Array.isArray(m.s) ? m.s.slice(0, 5) : []) {
           if (G.n < 1) break;
-          if (!Array.isArray(h) || h.length !== 4 || !h.every(Number.isFinite) || !p.st || Math.hypot(h[0] - p.st.x, h[2] - p.st.z) > GUN.reach + 30) continue;
+          if (!Array.isArray(h) || h.length !== 4 || !h.every(Number.isFinite) || !p.st || Math.hypot(h[0] - p.st.x, h[2] - p.st.z) > (G.reach || GUN.reach) + (p.jet ? 160 : 30)) continue;
           G.n--;
           G.left = Math.min(12, (G.left || 0) + 1);
           s.push(h.map((v) => +v.toFixed(2)));
         }
         G.on = m.on ? 1 : 0;
-        return this.near(p, { t: "gun", id: p.id, on: G.on, y: +m.y.toFixed(3), p: +Math.max(GUN.p[0], Math.min(GUN.p[1], m.p)).toFixed(3), ...s.length ? { s } : {} }, 900);
+        return this.near(p, { t: "gun", id: p.id, on: G.on, y: +m.y.toFixed(3), p: +Math.max(GUN.p[0], Math.min(GUN.p[1], m.p)).toFixed(3), ...s.length ? { s } : {} }, p.jet ? 2600 : 900);
       }
       case "shell": {
         const v3 = (a, k) => Array.isArray(a) && a.length === 3 && a.every((v) => Number.isFinite(v) && Math.abs(v) < k), now = Date.now();
@@ -10738,13 +10759,47 @@ var Room = class {
         out.k = m.k ? 2 : 1;
         if (m.k !== 2) out.k = 1;
         const q = m.to !== void 0 && this.players.get(m.to);
-        for (const z of this.players.values()) if (z !== p && z.st && Math.hypot(z.st.x - m.p[0], z.st.z - m.p[2]) < 16) z.shotAt = now;
+        for (const z2 of this.players.values()) if (z2 !== p && z2.st && Math.hypot(z2.st.x - m.p[0], z2.st.z - m.p[2]) < 16) z2.shotAt = now;
         if (q && q !== p && q.st && v3(m.at, 9) && v3(m.ld, 1.01) && Math.hypot(q.st.x - m.p[0], q.st.z - m.p[2]) < 14) {
           q.send({ ...out, me: 1, at: m.at, ld: m.ld });
-          for (const z of this.players.values()) if (z !== p && z !== q && z.st && Math.hypot(z.st.x - p.st.x, z.st.z - p.st.z) < 1600) z.send(out);
+          for (const z2 of this.players.values()) if (z2 !== p && z2 !== q && z2.st && Math.hypot(z2.st.x - p.st.x, z2.st.z - p.st.z) < 1600) z2.send(out);
           return;
         }
         return this.near(p, out, 1600);
+      }
+      case "stand":
+        if (!p.plane) return;
+        return this.park(p, Number.isInteger(m.want) ? m.want : -1);
+      case "arms": {
+        const A2 = p.arms, now = Date.now(), v3 = (a, k) => Array.isArray(a) && a.length === 3 && a.every((v) => Number.isFinite(v) && Math.abs(v) < k);
+        if (!A2 || !p.st || !Object.hasOwn(A2.left, m.k) || !Number.isInteger(m.n) || m.n < 0 || m.n > 1e3 || !v3(m.p, 12e3) || !v3(m.d, 1.01)) return;
+        const sp = Math.hypot(...p.st.v), far = Math.hypot(m.p[0] - p.st.x, m.p[2] - p.st.z), out = { t: "arms", id: p.id, e: m.e ? 1 : 0, k: m.k, n: m.n, p: m.p, d: m.d };
+        if (!m.e) {
+          if (!(A2.left[m.k] > 0) || now - (A2.at[m.k] || 0) < { rk: 75, sk: 800, dr: 550 }[m.k] || far > 30 + sp * 0.6 || !v3(m.v, 900)) return;
+          A2.at[m.k] = now;
+          A2.left[m.k]--;
+          A2.fly.set(m.n, now);
+          for (const [n, t] of A2.fly) if (now - t > 2e4) A2.fly.delete(n);
+          return this.near(p, { ...out, v: m.v }, 3500);
+        }
+        if (!A2.fly.delete(m.n) || far > 5e3) return;
+        out.h = m.h === 2 ? 2 : m.h ? 1 : 0;
+        if (out.h) {
+          for (const z2 of this.players.values()) if (z2 !== p && z2.st && Math.hypot(z2.st.x - m.p[0], z2.st.z - m.p[2]) < 24) z2.shotAt = now;
+        }
+        const q = m.to !== void 0 && this.players.get(m.to);
+        if (out.h && q && q !== p && q.st && v3(m.at, 9) && v3(m.ld, 1.01) && Math.hypot(q.st.x - m.p[0], q.st.z - m.p[2]) < 18 + Math.hypot(...q.st.v) * 0.5) {
+          q.send({ ...out, me: 1, at: m.at, ld: m.ld });
+          for (const z2 of this.players.values()) if (z2 !== p && z2 !== q && z2.st && Math.hypot(z2.st.x - p.st.x, z2.st.z - p.st.z) < 3500) z2.send(out);
+          return;
+        }
+        return this.near(p, out, 3500);
+      }
+      case "sonic": {
+        const now = Date.now();
+        if (!p.jet || !p.st || Math.hypot(...p.st.v) < 270 || now - (p.sonicAt || 0) < 4e3) return;
+        p.sonicAt = now;
+        return this.near(p, { t: "sonic", id: p.id }, 4e3);
       }
       case "shot": {
         const G = p.gun, v3 = (a, k) => Array.isArray(a) && a.length === 3 && a.every((v) => Number.isFinite(v) && Math.abs(v) < k);
@@ -10758,7 +10813,7 @@ var Room = class {
             q = this.players.get(r.host);
           }
         }
-        if (!q || q === p && !e || !st || Math.hypot(p.st.x - st.x, p.st.z - st.z) > GUN.reach + 20) return;
+        if (!q || q === p && !e || !st || Math.hypot(p.st.x - st.x, p.st.z - st.z) > (G.reach || GUN.reach) + (p.jet ? 160 : 20)) return;
         G.left--;
         if (!e) q.shotAt = Date.now();
         p.hitsMade = (p.hitsMade || 0) + 1;
@@ -10766,11 +10821,11 @@ var Room = class {
       }
       // a car says it is burning, or has blown up. Only one that was really shot, or stood beside one that blew up, can
       case "burn":
-        if (Date.now() - (p.shotAt || 0) > 6e4) return;
+        if (!p.plane && Date.now() - (p.shotAt || 0) > 6e4) return;
         return this.near(p, { t: "burn", id: p.id, on: m.on ? 1 : 0 }, 900);
       case "boom": {
         const now = Date.now();
-        if (now - (p.shotAt || 0) > 6e4 || now - (p.boomAt || 0) < 3e3 || !p.st) return;
+        if (!p.plane && now - (p.shotAt || 0) > 6e4 || now - (p.boomAt || 0) < 3e3 || !p.st) return;
         p.boomAt = now;
         for (const q of this.players.values()) if (q !== p && q.st && Math.hypot(q.st.x - p.st.x, q.st.z - p.st.z) < 14) q.shotAt = now;
         return this.near(p, { t: "boom", id: p.id }, 1200);
@@ -10806,7 +10861,7 @@ var Room = class {
         return this.newRace(p, m);
       case "rjoin": {
         const r = this.races.get(m.id);
-        return r ? r.join(p) : p.no("racegone");
+        return p.plane ? p.no("plane") : r ? r.join(p) : p.no("racegone");
       }
       case "rleave": {
         const r = this.races.get(p.race);
@@ -10835,12 +10890,30 @@ var Room = class {
     const s = JSON.stringify(m);
     for (const q of this.players.values()) if (q !== p && q.ws && (!p.st || !q.st || Math.hypot(p.st.x - q.st.x, p.st.z - q.st.z) < far)) q.raw(s);
   }
+  /** aircraft appear on a stand at the airfield and nowhere else. The server gives them out, one to a player */
+  park(p, want, back) {
+    const now = Date.now(), busy = STANDS.map((s, i2) => [...this.players.values()].some((q) => q !== p && (q.plane && q.stand === i2 && now - q.standAt < 2e4 || q.st && q.st.y < 4 && Math.hypot(q.st.x - s.x, q.st.z - s.z) < 11))), taken = busy.flatMap((b, i2) => b ? [i2] : []);
+    let i = want >= 0 && want < STANDS.length && !busy[want] ? want : busy.indexOf(false);
+    p.stand = i;
+    p.standAt = i < 0 ? 0 : now;
+    p.askAt = now;
+    if (p.arms) p.arms.left = { rk: 40, sk: 2, dr: 2 };
+    p.send({ t: "stand", i, busy: taken, ...back ? { back: 1 } : {} });
+  }
+  /** a new place for an aircraft counts only on the stand it was given */
+  grounded(p, s) {
+    const q = STANDS[p.stand], now = Date.now();
+    if (q && now - p.standAt < 25e3 && Math.hypot(s.x - q.x, s.z - q.z) < 12 && s.y < 4) return true;
+    p.jump = (p.jump || 0) + 1;
+    if (now - (p.askAt || 0) > 1500) this.park(p, p.stand, 1);
+    return false;
+  }
   binary(p, b) {
     p.heard = Date.now();
     const now = Date.now(), D = new DataView(b.buffer, b.byteOffset, b.byteLength), t = b[0];
     if (t === T_STATE && b.length === 5 + SIZE) {
       const s = unpack(D, 5);
-      if (!sane(s)) {
+      if (!sane(s) || !p.plane && (s.y > 900 || Math.hypot(...s.v) > 190 || Math.abs(s.x) > 6e3 || Math.abs(s.z) > 6e3)) {
         p.bad = (p.bad || 0) + 1;
         return;
       }
@@ -10848,9 +10921,11 @@ var Room = class {
       age = Math.max(0, Math.min(900, age));
       s.at = now - age;
       const o = p.st;
+      if (p.plane && !(o && (s.tp === o.tp || Math.hypot(s.x - o.x, s.y - o.y, s.z - o.z) < 640 * Math.min(25, (now - p.sat) / 1e3) + 60)) && !this.grounded(p, s)) return;
+      if (p.arms && Math.hypot(...s.v) < 2 && STANDS.some((q) => Math.hypot(q.x - s.x, q.z - s.z) < 11)) p.arms.left = { rk: 40, sk: 2, dr: 2 };
       if (o && s.tp === o.tp) {
         const dt = Math.max(0.02, (now - p.sat) / 1e3), d = Math.hypot(s.x - o.x, s.z - o.z);
-        if (d > 150 * dt + 45) {
+        if (d > (p.plane ? 640 : 150) * dt + (p.plane ? 90 : 45)) {
           p.jump = (p.jump || 0) + 1;
           return;
         }
@@ -10880,6 +10955,7 @@ var Room = class {
   }
   // ---------- races ----------
   newRace(p, m) {
+    if (p.plane) return p.no("plane");
     if (p.race) return p.no("inrace");
     const C = Object.hasOwn(COURSES, m.course) && COURSES[m.course];
     if (!C || !RACE_CAPS.includes(m.cap)) return p.no("bad");
@@ -10933,7 +11009,7 @@ var Room = class {
       const L = [];
       for (const [id, e, who2] of E) {
         if (who2 === p || !who2 && this.races.get(e.race)?.host === p.id) continue;
-        const d = p.st ? Math.hypot(p.st.x - e.st.x, p.st.z - e.st.z) : 9e9, every = d < 260 ? 1 : d < 700 ? 4 : 12;
+        const d = p.st ? Math.hypot(p.st.x - e.st.x, p.st.z - e.st.z) : 9e9, air = e.plane || p.plane, every = d < (air ? 900 : 260) ? 1 : d < (air ? 2600 : 700) ? air ? 2 : 4 : air ? 6 : 12;
         if ((this.n + id) % every) continue;
         if (!e.fresh && every === 1 && now - e.st.at > 400 && this.n % 10) continue;
         L.push([id, e]);
@@ -11702,9 +11778,9 @@ var web = import_node_http.default.createServer((q, a) => {
     a.writeHead(304);
     return a.end();
   }
-  const z = /gzip/.test(q.headers["accept-encoding"] || "");
-  a.writeHead(200, { "content-type": TYPE[import_node_path2.default.extname(p === "/" ? ".html" : p)] || (p === "/" ? TYPE[".html"] : "application/octet-stream"), "cache-control": "no-cache", etag: f.tag, "x-content-type-options": "nosniff", ...z ? { "content-encoding": "gzip" } : {} });
-  a.end(q.method === "HEAD" ? void 0 : z ? f.z : f.b);
+  const z2 = /gzip/.test(q.headers["accept-encoding"] || "");
+  a.writeHead(200, { "content-type": TYPE[import_node_path2.default.extname(p === "/" ? ".html" : p)] || (p === "/" ? TYPE[".html"] : "application/octet-stream"), "cache-control": "no-cache", etag: f.tag, "x-content-type-options": "nosniff", ...z2 ? { "content-encoding": "gzip" } : {} });
+  a.end(q.method === "HEAD" ? void 0 : z2 ? f.z : f.b);
 });
 var wss = new import_websocket_server.default({ server: web, path: "/play", maxPayload: 24e3, perMessageDeflate: false });
 var tries = /* @__PURE__ */ new Map();
