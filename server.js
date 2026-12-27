@@ -4193,12 +4193,14 @@ var RACERS = ["R. Kowalski", "D. Okafor", "M. Lindqvist", "T. Alvarez", "J. Whit
 var BIKES = ["crf450r", "yz450f", "kx450", "ktm450", "rmz450"];
 var RACE_CARS = ["c5", "supra", "r34", "rx7", "challenger", "p993", "m3e30", "gt500", "s13", "evo5", "nsx", "m3e46", "evo9", "e55", "srt10"];
 var COATS = ["#c20d12", "#0d3fae", "#eceeed", "#ee5a08", "#0c7a38", "#5a1a9c", "#0c0d10", "#a4a8ad", "#6b7d2a", "#1a9fb0"];
-var CARS = ["c5", "supra", "r34", "rx7", "challenger", "p993", "m3e30", "gt500", "s13", "evo5", "miata", "nsx", "m3e46", "evo9", "e55", "light92", "light04", "raptor", "srt10", "silverado", "tacoma", "jeep", "tahoe", "x5", "g500", "ssilv", "impala", "crf450r", "yz450f", "kx450", "ktm450", "rmz450", "regera"];
-var ADMIN_CARS = ["regera"];
+var CARS = ["c5", "supra", "r34", "rx7", "challenger", "p993", "m3e30", "gt500", "s13", "evo5", "miata", "nsx", "m3e46", "evo9", "e55", "light92", "light04", "raptor", "srt10", "silverado", "tacoma", "jeep", "tahoe", "x5", "g500", "ssilv", "impala", "crf450r", "yz450f", "kx450", "ktm450", "rmz450", "regera", "m1abrams"];
+var ADMIN_CARS = ["regera", "m1abrams"];
+var TANKS = ["m1abrams"];
 var ADMIN_SLOTS = ["armor", "turret", "armfin", "rearx", "aerox"];
 var ARMABLE = ["light92", "light04", "raptor", "srt10", "silverado", "tacoma", "ssilv", "jeep", "tahoe", "x5", "g500"];
 var adminOnly = (id, cfg) => ADMIN_CARS.includes(id) || !!cfg && ADMIN_SLOTS.some((k) => k in cfg && cfg[k] !== "none" && cfg[k] !== "stock" && k !== "armfin") || !!cfg && Object.keys(cfg).some((k) => k !== "plateText" && /^adm/i.test(String(cfg[k])));
 var GUN = { rate: 9, reach: 420, y: [-3.2, 3.2], p: [-0.3, 1] };
+var SHELL = { gap: 1900, reach: 950 };
 var cleanName = (s, max = 18, or = "Driver") => {
   s = String(s ?? "").normalize("NFKC").replace(/[^\p{L}\p{N} _.'!&#+-]/gu, "").replace(/\s+/g, " ").trim().slice(0, max).trim();
   return s.length < 2 || /(f+u+c+k|s+h+i+t|n+i+g+g|f+a+g+g?o?t|c+u+n+t|r+e+t+a+r+d|n+a+z+i|h+i+t+l+e+r|r+a+p+e|p+e+n+i+s|v+a+g+i+n)/i.test(s.replace(/[^\p{L}\p{N}]/gu, "").replace(/0/g, "o").replace(/1/g, "i").replace(/3/g, "e")) ? or : s;
@@ -10675,7 +10677,10 @@ var Room = class {
           p.refused = (p.refused || 0) + 1;
           return p.no("admin");
         }
-        p.gun = p.admin && ARMABLE.includes(m.id) && m.cfg.armor === "heavy" && m.cfg.turret === "m2" ? { n: 6, t: Date.now() } : null;
+        p.shellAt = 0;
+        p.shells = 0;
+        p.tank = p.admin && TANKS.includes(m.id);
+        p.gun = p.tank ? { n: 6, t: Date.now(), rate: 21 } : p.admin && ARMABLE.includes(m.id) && m.cfg.armor === "heavy" && m.cfg.turret === "m2" ? { n: 6, t: Date.now() } : null;
         p.car = { id: m.id, cfg: m.cfg };
         p.dmg = null;
         p.dirt = null;
@@ -10705,7 +10710,7 @@ var Room = class {
       case "gun": {
         const G = p.gun, now = Date.now();
         if (!G || !Number.isFinite(m.y) || !Number.isFinite(m.p)) return;
-        G.n = Math.min(8, G.n + (now - G.t) / 1e3 * (GUN.rate + 1));
+        G.n = Math.min(8, G.n + (now - G.t) / 1e3 * (G.rate || GUN.rate + 1));
         G.t = now;
         const s = [];
         for (const h of Array.isArray(m.s) ? m.s.slice(0, 5) : []) {
@@ -10717,6 +10722,29 @@ var Room = class {
         }
         G.on = m.on ? 1 : 0;
         return this.near(p, { t: "gun", id: p.id, on: G.on, y: +m.y.toFixed(3), p: +Math.max(GUN.p[0], Math.min(GUN.p[1], m.p)).toFixed(3), ...s.length ? { s } : {} }, 900);
+      }
+      case "shell": {
+        const v3 = (a, k) => Array.isArray(a) && a.length === 3 && a.every((v) => Number.isFinite(v) && Math.abs(v) < k), now = Date.now();
+        if (!p.tank || !p.st || !v3(m.p, 1e4) || !v3(m.d, 1.01)) return;
+        const far = Math.hypot(m.p[0] - p.st.x, m.p[2] - p.st.z), out = { t: "shell", id: p.id, e: m.e ? 1 : 0, p: m.p, d: m.d };
+        if (!m.e) {
+          if (now - p.shellAt < SHELL.gap || far > 14) return;
+          p.shellAt = now;
+          p.shells = 1;
+          return this.near(p, out, 1600);
+        }
+        if (!p.shells || now - p.shellAt > 6e3 || far > SHELL.reach) return;
+        p.shells = 0;
+        out.k = m.k ? 2 : 1;
+        if (m.k !== 2) out.k = 1;
+        const q = m.to !== void 0 && this.players.get(m.to);
+        for (const z of this.players.values()) if (z !== p && z.st && Math.hypot(z.st.x - m.p[0], z.st.z - m.p[2]) < 16) z.shotAt = now;
+        if (q && q !== p && q.st && v3(m.at, 9) && v3(m.ld, 1.01) && Math.hypot(q.st.x - m.p[0], q.st.z - m.p[2]) < 14) {
+          q.send({ ...out, me: 1, at: m.at, ld: m.ld });
+          for (const z of this.players.values()) if (z !== p && z !== q && z.st && Math.hypot(z.st.x - p.st.x, z.st.z - p.st.z) < 1600) z.send(out);
+          return;
+        }
+        return this.near(p, out, 1600);
       }
       case "shot": {
         const G = p.gun, v3 = (a, k) => Array.isArray(a) && a.length === 3 && a.every((v) => Number.isFinite(v) && Math.abs(v) < k);
