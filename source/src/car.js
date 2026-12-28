@@ -284,7 +284,7 @@ outgoingLight=mix(outgoingLight,vec3(.86,.93,.96)*(.25+.75*clamp(dot(outgoingLig
     for (const [name, [crackAt, breakAt]] of Object.entries(this.GD)) {
       const h = this.hosts['pane_' + name], p = h?.pieces[0]; if (!p?.on) continue;
       let best = 1e9, at = null; for (const a of p.cur) for (let i = 0; i < a.length; i += 3) { const d = (a[i] - P.x) ** 2 + (a[i + 1] - P.y) ** 2 + (a[i + 2] - P.z) ** 2; if (d < best) { best = d; at = V(a[i], a[i + 1], a[i + 2]); } }
-      const load = s * Math.max(0, 1 - Math.sqrt(best) / (R + 1.05)) + p.moved * 14; if (load < crackAt) continue;
+      if (!at) continue; const load = s * Math.max(0, 1 - Math.sqrt(best) / (R + 1.05)) + p.moved * 14; if (load < crackAt) continue;
       h.hp -= load * .55; if (load > breakAt || h.hp <= 0) { out.push(this.shatter(h, at, load)); continue; }
       this.crackPane(h, at, clamp(.12 + (load - crackAt) * .085, .14, .95));
     }

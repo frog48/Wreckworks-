@@ -59,6 +59,9 @@ Read this first, then open only the files you need. Updated at the end of Phase 
 - Riding: `riding.js` SAY messages (Z, 1-8), lean out (Q), marker on the map goes to the driver, `wheel`: the first rider takes over when the driver leaves (`state.loan`).
 - `node server/load.mjs` measures 1, 5 and 20 players: CPU 5 / 11 / 31 % of a core, memory 158 / 173 / 200 MB, 3 / 22 / 151 KB/s in all.
 
+## Midtown (Realism Update part 3)
+`src/midtown.js` holds everything between z 1640 and 1990: `midRoads` (streets), `midFill` (blocks), `mzone` (zones), Harbor Park, theatre row, market, school, and `underLoop` (parking, courts, murals under I-43). After any change to the city plan run `node tools/table.mjs` and `node tools/streets.mjs`.
+
 ## Speed (Realism Update part 2)
 - `cull.js`: big whole buildings (from `net/citytab.js`; damaged ones do not count) are painted into a 192 x 108 depth picture each frame; city meshes, cars and people behind them go to layer HID (not drawn, still in the shadow pass and window mirrors). Only drawing stops. `game.cull.on = false` turns it off for comparison.
 - `chunks.js`: `thin()` gives mirrors a light city; near details and trees fade by dither (`uFadeN`, `uFadeT`). People and trees cast shadows with a simpler shape (`userData.shade`, `crowd.sh`); cars and signals only near the player (`nS`). Wheels have a third, 60-triangle version.
@@ -68,7 +71,8 @@ Read this first, then open only the files you need. Updated at the end of Phase 
 ## REALISM UPDATE (full text: REALISM_UPDATE.txt) - do in order, publish after every part, go on without asking
 - [x] 1 Everyone sees the same world, riding with others
 - [x] 2 Speed (hidden things not drawn, detail levels, smaller page)
-- [ ] 3 One seamless city
+- [ ] 3 One seamless city: first half live (v35). LEFT: borders city-suburb-forest-mountain-airfield, world edge (far shore, distant suburbs, hills in haze), extra detail in alleys, rooftops, under bridges, warehouses with blank walls, shop interiors
+  - ORDER asked for by the user on Dec 28: 3 (wrap up), 9, 4, 6, then 5, 7, 8, 10, 11 and the rest of 3. Publish after each. Keep usage low: few pictures, short tests.
 - [ ] 4 Clouds, sky, flying
 - [ ] 5 Buildings that crumble
 - [ ] 6 Realistic driving and weight

@@ -3,6 +3,7 @@ import { Buf, TILE } from './streets.js';
 import { buildRiver, bridgeTop, LANDINGS } from './riverfront.js';
 import { Infra, F, RIVER, LAKE, HWZ, SHORE, CUT, PIER } from './infra.js';
 import { tidy } from './tidy.js';
+import { midFill, mzone, MID } from './midtown.js';
 import { southRoads, southFill, szone, curved } from './southside.js';
 import { upperRoads, upperFill, upperTop } from './upper.js';
 import { railLines, drawRails } from './railnet.js';
@@ -36,7 +37,7 @@ export class Plan extends Infra {
     for (const n of this.nodes) { if (n.ctl !== 'sig') continue; for (const a of n.arms) { if (a.e.C.one && !a.end) continue; const ux = -a.dx, uz = -a.dz, rx = -uz, rz = ux, far = n.arms.find(b => b.dx * ux + b.dz * uz > .8), D = far ? far.set + 1.6 : Math.max(...n.arms.filter(b => b !== a).map(b => b.h)) + 1.4, w = a.e.cls === 'hwy' ? 18.6 : a.h, x = n.x + ux * D + rx * (w + 1.4), z = n.z + uz * D + rz * (w + 1.4); this.sigs.push({ n, a, x, z, rx, rz, yaw: Math.atan2(-rz, rx), face: Math.atan2(a.dx, a.dz), reach: w + 1.4 + (a.e.C.one ? w - 2 : 0), lanes: a.e.C.off.length }); } }
   }
   R(a, b) { return a + this.r() * (b - a); } pick(a) { return a[this.r() * a.length | 0]; }
-  zone(x, z) { if (z > 1940) return szone(x, z); if (z < 540 || z > 1665) return x > 640 ? 'lake' : 'country'; if (Math.abs(z - HWZ) < 34 && x > -800 && x < 590) return 'highway'; if (x > 590) return 'lake'; if (x < -800) return 'country'; if (x < -630) return z < 830 ? 'country' : 'suburb'; if (z < 830) return 'industrial'; if (x > 30 && z < 1345) return 'downtown'; if (z > 1330 && x > 30) return 'old'; if (x > -165) return z > 1345 ? 'old' : 'commercial'; return 'residential'; }
+  zone(x, z) { if (z > MID.z0 + 4 && z < MID.z1 && x > MID.x0 && x < MID.x1) return mzone(x, z); if (x < -360 && x > -640 && z > 1540 && z < 1660) return 'residential'; if (z > 1940) return szone(x, z); if (z < 540 || z > 1665) return x > 640 ? 'lake' : 'country'; if (Math.abs(z - HWZ) < 34 && x > -800 && x < 590) return 'highway'; if (x > 590) return 'lake'; if (x < -800) return 'country'; if (x < -630) return z < 830 ? 'country' : 'suburb'; if (z < 830) return 'industrial'; if (x > 30 && z < 1345) return 'downtown'; if (z > 1330 && x > 30) return 'old'; if (x > -165) return z > 1345 ? 'old' : 'commercial'; return 'residential'; }
 
   // ---------------- what the map shows ----------------
   places_() {
@@ -142,7 +143,7 @@ export class Plan extends Infra {
   fill() {
     const Vx = this.V.map(v => v[0]), G = [[620, 740], [740, 816], [940, 1040], [1040, 1140], [1140, 1240], [1240, 1340], [1340, 1440], [1440, 1540], [1540, 1640]], half = (x, z, horiz) => { let m = 0; for (const e of this.edges) if (!e.via && !e.y) { if (horiz ? e.a.z === e.b.z && Math.abs(e.a.z - z) < 1 && Math.min(e.a.x, e.b.x) <= x && Math.max(e.a.x, e.b.x) >= x : e.a.x === e.b.x && Math.abs(e.a.x - x) < 1 && Math.min(e.a.z, e.b.z) <= z && Math.max(e.a.z, e.b.z) >= z) m = Math.max(m, e.C.half + .68 + e.C.sw); } return m; };
     for (const [z0, z1] of G) { let xs = Vx.filter(x => x > -650 && x < 610); if (z1 <= 816) xs = [-360, -160, 40, 200, ...(z0 === 740 ? [320] : []), 600]; if (z1 > 1540) xs = xs.filter(x => x >= -360); for (let i = 0; i < xs.length - 1; i++) { const xa = xs[i], xb = xs[i + 1], zm = (z0 + z1) / 2, xm = (xa + xb) / 2; if (half(xa, zm) === 0 && half(xb, zm) === 0) continue; const b = { x0: xa + half(xa, zm), x1: xb - half(xb, zm), z0: z0 + half(xm, z0, 1), z1: z1 - half(xm, z1, 1) }; if (z1 === 816) b.z1 = 792; const riv = b.x0 < RIVER.x0 && b.x1 > RIVER.x1 && z0 >= 900; if (riv) { this.block({ ...b, x1: RIVER.w0 - 6 }); z0 >= 940 && z1 <= 1540 ? upperFill(this, { ...b, x0: RIVER.w1 + 6 }) : this.block({ ...b, x0: RIVER.w1 + 6 }); this.riverwalk(b.z0, b.z1); } else this.block(b); } }
-    southFill(this); buildRiver(this); this.skybridges(); this.greens(); this.lakefront(); this.suburbs(); this.countryside(); this.mudpark(); buildPlay(this); buildMX(this); this.railyard(); this.underpass(); this.waymarks(); this.highlands(); buildSpeedway(this); buildAir(this); buildDrag(this); this.woods(); this.wilds(); this.shade();
+    southFill(this); midFill(this); buildRiver(this); this.skybridges(); this.greens(); this.lakefront(); this.suburbs(); this.countryside(); this.mudpark(); buildPlay(this); buildMX(this); this.railyard(); this.underpass(); this.waymarks(); this.highlands(); buildSpeedway(this); buildAir(this); buildDrag(this); this.woods(); this.wilds(); this.shade();
   }
   slab(kind, b, y = .17) { this.flat(kind, b.x0 - .15, b.z0 - .15, b.x1 + .15, b.z1 + .15, y); this.pools.push([(b.x0 + b.x1) / 2, (b.z0 + b.z1) / 2, (b.x1 - b.x0) / 2 + .15, (b.z1 - b.z0) / 2 + .15, y]); }
   block(b) { const x = (b.x0 + b.x1) / 2, z = (b.z0 + b.z1) / 2; (this.blocks ||= []).push({ x0: b.x0, x1: b.x1, z0: b.z0, z1: b.z1, zone: this.zone(x, z) }); b.w = b.x1 - b.x0; b.d = b.z1 - b.z0; b.x = x; b.z = z; if (siteBlock(this, b)) return; if (b.w < 14 || b.d < 14) { this.slab('grass', b); return; } this[{ downtown: 'bDown', old: 'bOld', commercial: 'bComm', residential: 'bRes', industrial: 'bInd' }[this.zone(x, z)] || 'bOld'](b); }

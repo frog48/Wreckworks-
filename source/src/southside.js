@@ -2,6 +2,7 @@
 // blocks, houses and yards further west. Roads first (called from the layout), then every block from a small map of letters.
 import { F, RIVER, LAKE } from './infra.js';
 import { siteBlock } from './stations.js';
+import { midRoads } from './midtown.js';
 import { rampGarage, market, depot, church } from './details.js';
 const lerp = (a, b, t) => a + (b - a) * t;
 export const SX = [-800, -640, -500, -360, -260, -160, 40, 200, 320, 460, 600], SZ = [1990, 2100, 2210, 2320, 2440, 2560, 2680, 2800, 2920, 3040, 3170, 3300, 3430], BIG = new Set([1990, 2320, 2680, 3040, 3430]);
@@ -15,8 +16,7 @@ export function southRoads(P, N) {
   SX.forEach((x, k) => { const L = k ? SZ : SZ.filter(z => BIG.has(z)); for (let i = 0; i < L.length - 1; i++) seg(x, L[i], x, L[i + 1], VC[k], VN[k]); });
   SZ.forEach((z, j) => { for (let k = BIG.has(z) ? 0 : 1; k < SX.length - 1; k++) { const x = SX[k]; seg(x, z, SX[k + 1], z, BIG.has(z) ? 'av' : x < -160 ? 'res' : x >= 200 && z < 2700 ? 'stp' : 'st', HN[j]); } });
   // three ways in from the north: both avenues that pass under the I-43 loop, and Wabash over the ship canal
-  seg(-360, 1874.5, -360, 1990, 'av', 'Kinnick Ave'); seg(40, 1874.5, 40, 1990, 'av', 'Halstead Ave');
-  seg(320, 1640, 320, 1990, 'av', 'Wabash Ave', { via: [[315, 1662], [303, 1692], [299, 1730], [299, 1800], [303, 1880], [315, 1948]], canal: 1 });
+  midRoads(P, N);
 }
 const MAP = [ // A..J from west to east, one line per row of blocks from north to south
   'irrccoodtd', 'irpccoodgP', 'irrrcomtdd', 'ifrcooodPt', 'irrpcoodtd', 'irrccohtgt', 'iprrcooooo', 'irrcoogoco', 'irfrcpoomo', 'irrcaooooP', 'irprcoiiii', 'iirrcoiiii'];
