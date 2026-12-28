@@ -3872,7 +3872,7 @@ var import_websocket = __toESM(require_websocket(), 1);
 var import_websocket_server = __toESM(require_websocket_server(), 1);
 
 // src/net/build.js
-var BUILD = "8285c4ee80c9";
+var BUILD = "50fa1eaa9cf1";
 
 // src/net/places.js
 var SPEED_PTS = [[-120, 100], [-20, 100], [80, 100], [150, 96], [208, 72], [238, 22], [232, -40], [206, -96], [170, -148], [166, -204], [148, -262], [92, -306], [10, -330], [-100, -340], [-210, -336], [-310, -326], [-384, -304], [-418, -256], [-396, -208], [-338, -196], [-262, -200], [-196, -186], [-160, -146], [-168, -98], [-218, -66], [-292, -66], [-372, -60], [-446, -34], [-484, 20], [-470, 72], [-414, 98], [-330, 100], [-220, 100]];
@@ -4203,10 +4203,10 @@ var RACERS = ["R. Kowalski", "D. Okafor", "M. Lindqvist", "T. Alvarez", "J. Whit
 var BIKES = ["crf450r", "yz450f", "kx450", "ktm450", "rmz450"];
 var RACE_CARS = ["c5", "supra", "r34", "rx7", "challenger", "p993", "m3e30", "gt500", "s13", "evo5", "nsx", "m3e46", "evo9", "e55", "srt10"];
 var COATS = ["#c20d12", "#0d3fae", "#eceeed", "#ee5a08", "#0c7a38", "#5a1a9c", "#0c0d10", "#a4a8ad", "#6b7d2a", "#1a9fb0"];
-var CARS = ["c5", "supra", "r34", "rx7", "challenger", "p993", "m3e30", "gt500", "s13", "evo5", "miata", "nsx", "m3e46", "evo9", "e55", "light92", "light04", "raptor", "srt10", "silverado", "tacoma", "jeep", "tahoe", "x5", "g500", "ssilv", "impala", "crf450r", "yz450f", "kx450", "ktm450", "rmz450", "regera", "m1abrams", "f16", "cessna"];
+var CARS = ["c5", "supra", "r34", "rx7", "challenger", "p993", "m3e30", "gt500", "s13", "evo5", "miata", "nsx", "m3e46", "evo9", "e55", "light92", "light04", "raptor", "srt10", "silverado", "tacoma", "jeep", "tahoe", "x5", "g500", "ssilv", "impala", "crf450r", "yz450f", "kx450", "ktm450", "rmz450", "regera", "m1abrams", "f16", "cessna", "heli"];
 var ADMIN_CARS = ["regera", "m1abrams", "f16"];
 var TANKS = ["m1abrams"];
-var PLANES = ["f16", "cessna"];
+var PLANES = ["f16", "cessna", "heli"];
 var ADMIN_SLOTS = ["armor", "turret", "armfin", "rearx", "aerox", "catlook", "catart", "catin", "catfx", "catsnd"];
 var ARMABLE = ["light92", "light04", "raptor", "srt10", "silverado", "tacoma", "ssilv", "jeep", "tahoe", "x5", "g500"];
 var adminOnly = (id, cfg) => ADMIN_CARS.includes(id) || !!cfg && ADMIN_SLOTS.some((k) => k in cfg && cfg[k] !== "none" && cfg[k] !== "stock" && k !== "armfin") || !!cfg && Object.keys(cfg).some((k) => k !== "plateText" && /^adm/i.test(String(cfg[k])));
@@ -11175,7 +11175,7 @@ var b64 = (u) => {
 
 // src/net/service.js
 var clamp6 = (v, a, b) => Math.max(a, Math.min(b, v));
-var T = { c5: [72, 5.7, 350, 1470, 2], supra: [70, 3, 320, 1550, 2], r34: [65, 2.6, 330, 1560, 4], rx7: [76, 1.3, 276, 1280, 2], challenger: [70, 6.4, 485, 1890, 4], p993: [73, 3.6, 282, 1370, 2], m3e30: [55, 2.3, 215, 1200, 4], gt500: [61, 5.4, 500, 1780, 4], s13: [60, 2.4, 155, 1240, 2], evo5: [50, 2, 276, 1360, 4], evo9: [55, 2, 286, 1410, 4], miata: [48, 1.8, 133, 1040, 2], nsx: [70, 3, 270, 1370, 2], m3e46: [63, 3.2, 333, 1570, 4], e55: [80, 5.4, 469, 1835, 4], light92: [95, 5.8, 240, 2030, 2], light04: [95, 5.4, 380, 2110, 2], raptor: [98, 6.2, 411, 2650, 4], srt10: [98, 8.3, 500, 2330, 2], silverado: [98, 6, 300, 2300, 4], ssilv: [98, 6, 345, 2230, 4], tacoma: [80, 4, 236, 1950, 4], jeep: [70, 4, 190, 1600, 4], tahoe: [98, 5.3, 320, 2500, 4], x5: [93, 4.4, 315, 2170, 4], g500: [96, 5, 292, 2460, 4], impala: [75, 5.7, 260, 1880, 4], regera: [82, 5, 1500, 1590, 2], m1abrams: [1900, 22, 1500, 62e3, 2], cessna: [200, 5.9, 180, 1050, 1], f16: [4e3, 40, 2e4, 12e3, 1] };
+var T = { c5: [72, 5.7, 350, 1470, 2], supra: [70, 3, 320, 1550, 2], r34: [65, 2.6, 330, 1560, 4], rx7: [76, 1.3, 276, 1280, 2], challenger: [70, 6.4, 485, 1890, 4], p993: [73, 3.6, 282, 1370, 2], m3e30: [55, 2.3, 215, 1200, 4], gt500: [61, 5.4, 500, 1780, 4], s13: [60, 2.4, 155, 1240, 2], evo5: [50, 2, 276, 1360, 4], evo9: [55, 2, 286, 1410, 4], miata: [48, 1.8, 133, 1040, 2], nsx: [70, 3, 270, 1370, 2], m3e46: [63, 3.2, 333, 1570, 4], e55: [80, 5.4, 469, 1835, 4], light92: [95, 5.8, 240, 2030, 2], light04: [95, 5.4, 380, 2110, 2], raptor: [98, 6.2, 411, 2650, 4], srt10: [98, 8.3, 500, 2330, 2], silverado: [98, 6, 300, 2300, 4], ssilv: [98, 6, 345, 2230, 4], tacoma: [80, 4, 236, 1950, 4], jeep: [70, 4, 190, 1600, 4], tahoe: [98, 5.3, 320, 2500, 4], x5: [93, 4.4, 315, 2170, 4], g500: [96, 5, 292, 2460, 4], impala: [75, 5.7, 260, 1880, 4], regera: [82, 5, 1500, 1590, 2], m1abrams: [1900, 22, 1500, 62e3, 2], cessna: [200, 5.9, 180, 1050, 1], heli: [240, 5.9, 420, 1150, 1], f16: [4e3, 40, 2e4, 12e3, 1] };
 var spec = (id) => {
   const a = T[id] || (/450|kx/.test(id) ? [7.5, 0.45, 53, 190, 1] : [70, 4, 300, 1600, 2]);
   return { tank: a[0], L: a[1], hp: a[2], kg: a[3], seats: a[4] };

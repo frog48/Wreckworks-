@@ -1,4 +1,5 @@
 // Turns a build of an aircraft into bricks, wheels, glass and colors.
+import { buildHeli } from './heli.js';
 import { wearCat } from '../cat.js';
 import * as THREE from 'three';
 import { buildF16 } from './f16.js';
@@ -22,9 +23,9 @@ export const planeBuilder = (Base, touching) => class PlaneBuilder extends Base 
     this.glass = { stock: [new THREE.Color('#9fb2ba'), .20], smoke: [new THREE.Color('#2a3034'), this.D.plane === 'jet' ? .24 : .40], gold: [new THREE.Color('#a07a22'), .34], blue: [new THREE.Color('#1c468c'), .42], green: [new THREE.Color('#1c5a3a'), .40] }[c.tint] || [new THREE.Color('#9fb2ba'), .20];
   }
   assemble(c) {
-    this.dress(c); const D = this.D, jet = D.plane === 'jet', key = JSON.stringify(Object.entries(c).filter(([k]) => !/^(paint|paint2|paint3|finish|engine|flame|spool|fcs|frame|tank|gearstr|brakes|hudc|tint|lampc|vapor|gunfx|secfx|nozzle|weather|pitch|wing|help|off)$/.test(k))); this.kept ||= new Map(); let B = this.kept.get(key); if (!B) { B = jet ? buildF16(c) : buildCessna(c); this.named(B.P, 'a' + this.kept.size); if (this.kept.size > 10) this.kept.clear(); this.kept.set(key, B); }
+    this.dress(c); const D = this.D, jet = D.plane === 'jet', key = JSON.stringify(Object.entries(c).filter(([k]) => !/^(paint|paint2|paint3|finish|engine|flame|spool|fcs|frame|tank|gearstr|brakes|hudc|tint|lampc|vapor|gunfx|secfx|nozzle|weather|pitch|wing|help|off)$/.test(k))); this.kept ||= new Map(); let B = this.kept.get(key); if (!B) { B = jet ? buildF16(c) : D.plane === 'heli' ? buildHeli(c) : buildCessna(c); this.named(B.P, 'a' + this.kept.size); if (this.kept.size > 10) this.kept.clear(); this.kept.set(key, B); }
     const list = B.P.map((p, i) => ({ ...p, i, subs: p.subs.map(s => ({ ...s, src: s })) })), bonds = (wearCat(this, list, c, 'plane'), touching(list)).filter(([a, b]) => list[a].bk === list[b].bk && list[a].n !== 'pane' && list[b].n !== 'pane'); this.bridge(list, bonds); this.root(list, bonds);
-    const b = D.body, tundra = c.gearx === 'tundra', R = jet ? .36 : tundra ? .30 : .22, RN = jet ? .235 : tundra ? .26 : .19, rm = jet ? 'WhiteCoat' : c.gearx === 'chrome' ? 'Polished' : 'WhiteCoat', k2 = 'r' + R + rm; this.rw ||= {}; if (!this.rw[k2]) { const W = [wheel(RN, jet ? .040 : .034, rm, -1), wheel(RN, jet ? .040 : .034, rm, 1), wheel(R, jet ? .085 : tundra ? .11 : .075, rm), wheel(R, jet ? .085 : tundra ? .11 : .075, rm)]; W.forEach((P, i) => this.named(P, k2 + i)); this.rw[k2] = W.map(P => P.map(p => ({ kind: p.n, ...p.subs[0] }))); }
+    const b = D.body, tundra = c.gearx === 'tundra', heli = D.plane === 'heli', R = jet ? .36 : heli ? .06 : tundra ? .30 : .22, RN = jet ? .235 : heli ? .06 : tundra ? .26 : .19, rm = jet ? 'WhiteCoat' : c.gearx === 'chrome' ? 'Polished' : 'WhiteCoat', k2 = 'r' + R + rm; this.rw ||= {}; if (!this.rw[k2]) { const W = [wheel(RN, jet ? .040 : .034, rm, -1), wheel(RN, jet ? .040 : .034, rm, 1), wheel(R, jet ? .085 : tundra ? .11 : .075, rm), wheel(R, jet ? .085 : tundra ? .11 : .075, rm)]; W.forEach((P, i) => this.named(P, k2 + i)); this.rw[k2] = W.map(P => P.map(p => ({ kind: p.n, ...p.subs[0] }))); }
     const wheels = b.wheels.map((p, i) => ({ name: ['Nose_Wheel', 'Nose_Wheel', 'Left_Main_Wheel', 'Right_Main_Wheel'][i], p: [p[0], i < 2 ? RN : R, p[2]], parts: this.rw[k2][i], tire: null })); return { materials: this.base.materials, dead: this.base.dead, pieces: list, bonds, wheels, body: b, glass: b.glass, open: true };
   }
   /** every moving part needs one brick that its hinge holds, and nothing may start out unattached */

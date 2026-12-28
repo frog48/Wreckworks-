@@ -9,7 +9,7 @@ import { adminSlots, isAdm } from './hero/admin.js';
 import { dualGap } from './hero/rear.js';
 import { bikeCatalogue, bikeFigures } from './bike/mods.js';
 import { TANK, tankCatalogue, tankFigures } from './tank/spec.js';
-import { F16, C172, planeCatalogue, planeFigures } from './plane/spec.js';
+import { F16, C172, HELI, planeCatalogue, planeFigures } from './plane/spec.js';
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), RAD = Math.PI / 180;
 const lerpT = (t, x) => { for (let i = 1; i < t.length; i++) if (x <= t[i][0]) { const [a, p] = t[i - 1], [b, q] = t[i]; return p + (q - p) * clamp((x - a) / (b - a), 0, 1); } return t[t.length - 1][1]; };
 export { ENGINES, PAINTS, CATS, KEEP };
@@ -163,9 +163,9 @@ export function figures(s) {
   return { hp: Math.round(hp), hpAt, tq: Math.round(tq * .7376), tqAt, kg: s.mass, lb: Math.round(s.mass * 2.20462), t60: run(26.82), t100: run(44.7), vmax: Math.round(vmax * 2.237), lat, curve, fuelLimited: hp > s.fuelW / 745.7 - 2, clutchSlip: tq > s.clutch };
 }
 
-for (const D of [...Object.values(DEFS), ...HEROES]) D.slots.push(...catSlots('car')); TANK.slots.push(...catSlots('tank')); F16.slots.push(...catSlots('plane')); C172.slots.push(...catSlots('plane'));
+for (const D of [...Object.values(DEFS), ...HEROES]) D.slots.push(...catSlots('car')); TANK.slots.push(...catSlots('tank')); F16.slots.push(...catSlots('plane')); C172.slots.push(...catSlots('plane')); HELI.slots.push(...catSlots('plane').filter(s => s.id !== 'catface'));
 const cars_ = [...Object.values(DEFS), ...HEROES].map(D => [D.id, catalogue(D)]), c5_ = cars_.find(q => q[0] === 'c5')[1]; let plain = null; const neutral = Object.assign(() => ({ ...(plain ||= c5_.tune(c5_.STOCK)) }), { base: c5_.BASE });      // every number the game may ask for, so a bike never leaves one out
-export const CARS = Object.fromEntries([...cars_, ...BIKES.map(D => [D.id, bikeCatalogue(D, neutral)]), [TANK.id, tankCatalogue(TANK, neutral)], [F16.id, planeCatalogue(F16, neutral)], [C172.id, planeCatalogue(C172, neutral)]]), BIKE_IDS = BIKES.map(D => D.id), ORDER = ['c5', 'supra', 'r34', 'rx7', 'challenger', 'p993', 'm3e30', 'gt500', 's13', 'evo5', 'miata', 'nsx', 'm3e46', 'evo9', 'e55', 'light92', 'light04', 'raptor', 'srt10', 'silverado', 'tacoma', 'jeep', 'tahoe', 'x5', 'g500', 'ssilv', 'impala', ...BIKE_IDS, 'regera', 'm1abrams', 'f16', 'cessna'];
+export const CARS = Object.fromEntries([...cars_, ...BIKES.map(D => [D.id, bikeCatalogue(D, neutral)]), [TANK.id, tankCatalogue(TANK, neutral)], [F16.id, planeCatalogue(F16, neutral)], [C172.id, planeCatalogue(C172, neutral)], [HELI.id, planeCatalogue(HELI, neutral)]]), BIKE_IDS = BIKES.map(D => D.id), ORDER = ['c5', 'supra', 'r34', 'rx7', 'challenger', 'p993', 'm3e30', 'gt500', 's13', 'evo5', 'miata', 'nsx', 'm3e46', 'evo9', 'e55', 'light92', 'light04', 'raptor', 'srt10', 'silverado', 'tacoma', 'jeep', 'tahoe', 'x5', 'g500', 'ssilv', 'impala', ...BIKE_IDS, 'regera', 'm1abrams', 'f16', 'cessna', 'heli'];
 // live names for the car in use
 export let CAR, SLOTS, SLOT, STOCK, PANEL_LIST, FIT, opt, plateText, clean, same, psiMax, blocked, settle, swaps, looks, limits, tune, BASE;
 export function use(id) { CAR = CARS[id]; ({ SLOTS, SLOT, STOCK, PANEL_LIST, FIT, opt, plateText, clean, same, psiMax, blocked, settle, swaps, looks, limits, tune, BASE } = CAR); return CAR; }

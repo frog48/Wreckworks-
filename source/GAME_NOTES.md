@@ -59,6 +59,9 @@ Read this first, then open only the files you need. Updated at the end of Phase 
 - Riding: `riding.js` SAY messages (Z, 1-8), lean out (Q), marker on the map goes to the driver, `wheel`: the first rider takes over when the driver leaves (`state.loan`).
 - `node server/load.mjs` measures 1, 5 and 20 players: CPU 5 / 11 / 31 % of a core, memory 158 / 173 / 200 MB, 3 / 22 / 151 KB/s in all.
 
+## Sky and flying (Realism Update part 4)
+`src/clouds.js`: 3D clouds on Medium and High (`settings clouds` 1, 2), painted dome on Low. Under the clouds the dome shows the cloud picture (`env.sky3`), inside or above them post.js lays it over the scene using depth. `env.vol.at(x,y,z)` says how thick the cloud is there; `U.uCld` gives cloud shade on the ground. `src/horizon.js`: the far lake shore, suburbs, farms and hills past the map (camera above 26 m). `src/plane/sky.js`: G vision, mist, air traffic (from the clock), landing gates, parachute (J in the jet). Helicopter: `plane/heli.js` (model), `plane/hover.js` (flight), id `heli`, everybody may fly it. "Realistic Flying" setting = `hardfly`; off means `veh.easy`.
+
 ## Admins and the cat kit (Realism Update part 9)
 Admins are the list `ADMINS` in `src/net/names.js`; the key of each comes from the environment name given there, and which key is typed decides which account opens (`server/accounts.js`). If a player already owns an admin's name, it stays theirs and the log and `/health` say "taken". Neither admin can kick the other. Each admin except frog keeps the garage under its own browser key.
 `src/cat.js`: slots catlook, catface, catart, catwheel, catin, catfx, catsnd (all options start with "adm", so the server refuses them from players). Graphics are cut from the vehicle's own triangles and join the brick they lie on; ears, tail and toys are bricks. `src/keeli.js`: her eight builds, put in her garage the first time she signs in. Key 6 or the Meow button is the horn.
@@ -77,7 +80,7 @@ Admins are the list `ADMINS` in `src/net/names.js`; the key of each comes from t
 - [x] 2 Speed (hidden things not drawn, detail levels, smaller page)
 - [ ] 3 One seamless city: first half live (v35). LEFT: borders city-suburb-forest-mountain-airfield, world edge (far shore, distant suburbs, hills in haze), extra detail in alleys, rooftops, under bridges, warehouses with blank walls, shop interiors
   - ORDER asked for by the user on Dec 28: 3 (wrap up), 9, 4, 6, then 5, 7, 8, 10, 11 and the rest of 3. Publish after each. Keep usage low: few pictures, short tests.
-- [ ] 4 Clouds, sky, flying
+- [x] 4 Clouds, sky, flying, helicopter. LEFT: rain curtains seen from afar could be stronger, cockpit dials of the helicopter are the Cessna's
 - [ ] 5 Buildings that crumble
 - [ ] 6 Realistic driving and weight
 - [ ] 7 Graphics

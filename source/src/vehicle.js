@@ -1,6 +1,7 @@
 // Driving physics: engine, clutch, gears, limited-slip differential, slip-based tires, independent suspension, brakes.
 // SI units throughout. Every force is applied to the chassis at the tire contact patch, so roll, dive, squat,
 // slides and spins come out of the forces rather than being animated.
+import { hover } from './plane/hover.js';
 import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
 import { ORIGIN_Y } from './car.js';
@@ -64,7 +65,7 @@ export class Vehicle {
   }
 
   step(dt, inp) {
-    if (SPEC.bike) return ride(this, dt, inp, SPEC, ORIGIN_Y); if (SPEC.tank) return tankDrive(this, dt, inp, SPEC, ORIGIN_Y); if (SPEC.plane) return fly(this, dt, inp, SPEC, ORIGIN_Y);
+    if (SPEC.bike) return ride(this, dt, inp, SPEC, ORIGIN_Y); if (SPEC.tank) return tankDrive(this, dt, inp, SPEC, ORIGIN_Y); if (SPEC.plane === 'heli') return hover(this, dt, inp, SPEC, ORIGIN_Y); if (SPEC.plane) return fly(this, dt, inp, SPEC, ORIGIN_Y);
     const { chassis, car } = this, c = car.comp; this.dv = this.drive(); const [DF, DR, DC] = this.dv, two = [0, 1, 2, 3].filter(i => this.driven(i));
     const q = new THREE.Quaternion().copy(chassis.rotation()), pos = V().copy(chassis.translation()), com = V().copy(chassis.worldCom());
     const lin = V().copy(chassis.linvel()), ang = V().copy(chassis.angvel());

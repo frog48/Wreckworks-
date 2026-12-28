@@ -13,7 +13,7 @@ export class Ribbon {
   dispose() { this.scene.remove(this.m); this.geo.dispose(); this.m.material.dispose(); }
 }
 Ribbon.light = { value: 1 };
-const TIPS = { jet: [[-1.4, 1.40, -4.72], [-1.4, 1.40, 4.72]], prop: [[-.4, 1.8, -5.5], [-.4, 1.8, 5.5]] }, TAIL = { jet: [-7.4, 1.45, 0], prop: [1.2, .2, .2] };
+const TIPS = { heli: [[0, 2.1, -4.2], [0, 2.1, 4.2]], jet: [[-1.4, 1.40, -4.72], [-1.4, 1.40, 4.72]], prop: [[-.4, 1.8, -5.5], [-.4, 1.8, 5.5]] }, TAIL = { heli: [-1.8, 1.7, 0], jet: [-7.4, 1.45, 0], prop: [1.2, .2, .2] };
 /** the ribbons of one aircraft. s: { q, p, vap 0..1, smoke 0/1, alt, burn, on } */
 export class Trails {
   constructor(scene, kind, low) { this.kind = kind; this.tips = [0, 1].map(() => new Ribbon(scene, { n: low ? 24 : 46, life: .75, w0: .05, w1: .34, a: .75, gap: 1.6 })); this.con = kind === 'jet' ? new Ribbon(scene, { n: low ? 50 : 110, life: 22, w0: .8, w1: 7, a: .55, gap: 26 }) : null; this.smoke = new Ribbon(scene, { n: low ? 60 : 130, life: 13, w0: .25, w1: 3.2, a: .72, gap: 2.2, rise: .12 }); }
