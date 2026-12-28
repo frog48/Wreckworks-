@@ -45,7 +45,7 @@ export class Care {
   seats(p) { const n = p.car ? S.spec(p.car.id).seats : 1; if (!p.seats || p.seats.length !== n) { p.seats = Array(n).fill(0); p.seats[0] = p.id; } return p.seats; }
   free(p) { return !!(p.ws && p.car && !p.noRide && !p.riding && !p.race && this.seats(p).includes(0)); }
   tellFree(p) { const v = this.free(p) ? 1 : 0; if (v !== p.freeWas) { p.freeWas = v; this.room.all({ t: 'free', id: p.id, v }); } }
-  tellSeats(p) { this.room.all({ t: 'seats', id: p.id, s: this.seats(p), g: p.gunner || 0 }); this.tellFree(p); }
+  tellSeats(p) { this.room.all({ t: 'seats', id: p.id, s: this.seats(p), g: p.gunner || 0, h: p.gunner2 || 0 }); this.tellFree(p); }
   ask(p, m) {
     const q = this.room.players.get(m.to), now = Date.now(), no = why => p.send({ t: 'rideno', id: m.to, why }); if (!q || q === p) return no('none'); if (p.riding || p.race || [...this.asks.values()].some(a => a.p === p)) return no('busy'); if (p.seats?.some((s, i) => i && s)) return no('busy'); if (now - (p.askedAt || 0) < 2000 || now - (p.asked?.[q.uid] || 0) < S.ASK_AGAIN_MS) return no('wait'); if (!this.free(q)) return no('none');
     p.askedAt = now; (p.asked ||= {})[q.uid] = now; const n = this.an = (this.an || 0) + 1; this.asks.set(n, { n, p, q, at: now }); q.send({ t: 'rideask', n, id: p.id, name: p.name, ms: S.ASK_MS }); p.send({ t: 'ridewait', id: q.id, ms: S.ASK_MS });
@@ -57,10 +57,10 @@ export class Care {
   /** the seat was kept when the driver said yes. The passenger gets in as soon as the car is slow enough */
   board(a) { this.asks.delete(a.n); const { p, q } = a; p.riding = q.id; p.seat = a.seat; this.leave(p); this.tellSeats(q); p.send({ t: 'ride', id: q.id, seat: a.seat, car: q.car, dmg: q.dmg && { hits: q.dmg.hits, off: [...q.dmg.off] }, dirt: q.dirt }); this.room.all({ t: 'rider', id: p.id, on: q.id }); }
   /** out of the car, whatever the reason. The seat is free at once */
-  off(p, why) { const q = this.room.players.get(p.riding); p.riding = 0; p.seat = 0; p.st = null; if (q) { const i = this.seats(q).indexOf(p.id); if (i > 0) q.seats[i] = 0; if (q.gunner === p.id) q.gunner = 0; this.tellSeats(q); } if (p.ws) { p.send({ t: 'rideoff', why }); } this.room.all({ t: 'rider', id: p.id, on: 0 }); this.tellFree(p); }
+  off(p, why) { const q = this.room.players.get(p.riding); p.riding = 0; p.seat = 0; p.st = null; if (q) { const i = this.seats(q).indexOf(p.id); if (i > 0) q.seats[i] = 0; if (q.gunner === p.id) q.gunner = 0; if (q.gunner2 === p.id) q.gunner2 = 0; this.tellSeats(q); } if (p.ws) { p.send({ t: 'rideoff', why }); } this.room.all({ t: 'rider', id: p.id, on: 0 }); this.tellFree(p); }
   /** the driver has left: the first passenger who may drive this vehicle takes the wheel, where it is and as it is */
   wheel(q) { if (!q.st || !q.car || q.plane || q.tank) return; const p = (q.seats || []).slice(1).map(id => id && this.room.players.get(id)).find(p => p && p.ws && p.riding === q.id && (p.admin || !R.adminOnly(q.car.id, q.car.cfg))); if (!p) return; q.seats[q.seats.indexOf(p.id)] = 0; const l = this.lot(p), was = this.mine(q); p.riding = 0; p.seat = 0; this.leave(p); p.car = { id: q.car.id, cfg: q.car.cfg }; p.ver++; p.dmg = q.dmg && { hits: [...q.dmg.hits], off: new Set(q.dmg.off) }; p.dirt = q.dirt; if (this.real) l.cars[p.car.id] = { fuel: was?.fuel ?? S.spec(p.car.id).tank, dmg: p.dmg, dirt: p.dirt }; p.seats = null; p.gunner = 0; p.gun = null; p.tank = p.plane = p.jet = false; p.arms = null; p.st = { ...q.st }; p.sat = Date.now(); p.seen.clear(); p.send({ t: 'wheel', car: p.car }); this.room.all({ t: 'rider', id: p.id, on: 0 }); this.tellSeats(p); this.room.reveal(p); }
-  empty(q, why) { if (why === 'left') this.wheel(q); for (const [n, a] of this.asks) if (a.q === q || a.p === q) { this.asks.delete(n); if (a.q === q) a.p.send({ t: 'rideno', id: q.id, why: why === 'left' ? 'left' : 'none' }); } for (const id of (q.seats || []).slice(1)) { const p = id && this.room.players.get(id); if (p && p.riding === q.id) this.off(p, why); } q.seats = null; q.gunner = 0; }
+  empty(q, why) { if (why === 'left') this.wheel(q); for (const [n, a] of this.asks) if (a.q === q || a.p === q) { this.asks.delete(n); if (a.q === q) a.p.send({ t: 'rideno', id: q.id, why: why === 'left' ? 'left' : 'none' }); } for (const id of (q.seats || []).slice(1)) { const p = id && this.room.players.get(id); if (p && p.riding === q.id) this.off(p, why); } q.seats = null; q.gunner = q.gunner2 = 0; }
   gone(p) { if (p.riding) this.off(p, 'you'); this.empty(p, 'left'); }
   hear(p, m) {
     const D = p.riding ? this.room.players.get(p.riding) : null;
@@ -74,7 +74,7 @@ export class Care {
       case 'putout': { const q = this.room.players.get(m.id); if (q && q.riding === p.id) this.off(q, 'out'); return; }
       case 'noride': p.noRide = !!m.on; if (p.noRide) for (const [n, a] of this.asks) if (a.q === p && !a.seat) { this.asks.delete(n); a.p.send({ t: 'rideno', id: p.id, why: 'none' }); } p.send({ t: 'noride', on: p.noRide ? 1 : 0 }); return this.tellFree(p);
       case 'seat': { if (!D || !Number.isInteger(m.i)) return; const s = this.seats(D); if (!(m.i > 0 && m.i < s.length) || s[m.i]) return p.send({ t: 'seatno' }); s[s.indexOf(p.id)] = 0; s[m.i] = p.id; p.seat = m.i; return this.tellSeats(D); }
-      case 'gunner': { if (!p.gun) return; const q = this.room.players.get(m.id); if (m.id && (!q || q.riding !== p.id)) return; p.gunner = m.id ? q.id : 0; p.gun.on = 0; return this.tellSeats(p); }
+      case 'gunner': { const two = m.b === 2, G = two ? p.gun2 : p.gun; if (!G) return; const q = this.room.players.get(m.id); if (m.id && (!q || q.riding !== p.id)) return; const id = m.id ? q.id : 0; if (two) { p.gunner2 = id; if (id && p.gunner === id) p.gunner = 0; } else { p.gunner = id; if (id && p.gunner2 === id) p.gunner2 = 0; } G.on = 0; return this.tellSeats(p); }
     }
   }
   step(now) {

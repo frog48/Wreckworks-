@@ -3872,7 +3872,7 @@ var import_websocket = __toESM(require_websocket(), 1);
 var import_websocket_server = __toESM(require_websocket_server(), 1);
 
 // src/net/build.js
-var BUILD = "c8231d7fcb59";
+var BUILD = "b4442b1fa3b1";
 
 // src/net/places.js
 var SPEED_PTS = [[-120, 100], [-20, 100], [80, 100], [150, 96], [208, 72], [238, 22], [232, -40], [206, -96], [170, -148], [166, -204], [148, -262], [92, -306], [10, -330], [-100, -340], [-210, -336], [-310, -326], [-384, -304], [-418, -256], [-396, -208], [-338, -196], [-262, -200], [-196, -186], [-160, -146], [-168, -98], [-218, -66], [-292, -66], [-372, -60], [-446, -34], [-484, 20], [-470, 72], [-414, 98], [-330, 100], [-220, 100]];
@@ -4207,7 +4207,7 @@ var CARS = ["c5", "supra", "r34", "rx7", "challenger", "p993", "m3e30", "gt500",
 var ADMIN_CARS = ["regera", "m1abrams", "f16"];
 var TANKS = ["m1abrams"];
 var PLANES = ["f16", "cessna", "heli"];
-var ADMIN_SLOTS = ["armor", "turret", "armfin", "rearx", "aerox", "catlook", "catart", "catin", "catfx", "catsnd"];
+var ADMIN_SLOTS = ["armor", "turret", "turret2", "armfin", "rearx", "aerox", "catlook", "catart", "catin", "catfx", "catsnd"];
 var ARMABLE = ["light92", "light04", "raptor", "srt10", "silverado", "tacoma", "ssilv", "jeep", "tahoe", "x5", "g500"];
 var adminOnly = (id, cfg) => ADMIN_CARS.includes(id) || !!cfg && ADMIN_SLOTS.some((k) => k in cfg && cfg[k] !== "none" && cfg[k] !== "stock" && k !== "armfin") || !!cfg && Object.keys(cfg).some((k) => k !== "plateText" && /^adm/i.test(String(cfg[k])));
 var GUN = { rate: 9, reach: 420, y: [-3.2, 3.2], p: [-0.3, 1] };
@@ -4220,6 +4220,7 @@ var GUNS = {
   gl: { name: "Grenade launcher", rate: 1.6, d: 3, a: 4, e: 1100, heat: 0.055, cool: 0.07, belt: 24, load: 5, kick: 60, shake: 1.6, spread: 1.2, reach: 300, pitch: 0.8, vol: 0.9, flash: 0.8, tip: 0.98, nade: 5, kg: 260 }
 };
 var isGun = (k) => Object.hasOwn(GUNS, k);
+var gun2Of = (cfg) => cfg?.axles === "six" && cfg.bedacc === "cap" && isGun(cfg.turret2) ? cfg.turret2 : null;
 var ARMOR = { none: { lvl: 0, take: 1, need: 13, kg: 0, thin: 1 }, light: { lvl: 1, take: 0.75, need: 6, kg: 620, thin: 1, wear: 0.017 }, heavy: { lvl: 2, take: 0.5, need: 13, kg: 1650, thin: 1, wear: 0.012, hold: 1 }, max: { lvl: 3, take: 0.2, need: 60, kg: 3400, thin: 0.6, wear: 0.0115 } };
 var ARMOR_AT = [ARMOR.none, ARMOR.light, ARMOR.heavy, ARMOR.max];
 var armorOf = (cfg) => Object.hasOwn(ARMOR, cfg?.armor) ? ARMOR[cfg.armor] : ARMOR.none;
@@ -11451,7 +11452,7 @@ var Care = class {
     }
   }
   tellSeats(p) {
-    this.room.all({ t: "seats", id: p.id, s: this.seats(p), g: p.gunner || 0 });
+    this.room.all({ t: "seats", id: p.id, s: this.seats(p), g: p.gunner || 0, h: p.gunner2 || 0 });
     this.tellFree(p);
   }
   ask(p, m) {
@@ -11510,6 +11511,7 @@ var Care = class {
       const i = this.seats(q).indexOf(p.id);
       if (i > 0) q.seats[i] = 0;
       if (q.gunner === p.id) q.gunner = 0;
+      if (q.gunner2 === p.id) q.gunner2 = 0;
       this.tellSeats(q);
     }
     if (p.ws) {
@@ -11557,7 +11559,7 @@ var Care = class {
       if (p && p.riding === q.id) this.off(p, why);
     }
     q.seats = null;
-    q.gunner = 0;
+    q.gunner = q.gunner2 = 0;
   }
   gone(p) {
     if (p.riding) this.off(p, "you");
@@ -11641,11 +11643,19 @@ var Care = class {
         return this.tellSeats(D);
       }
       case "gunner": {
-        if (!p.gun) return;
+        const two = m.b === 2, G = two ? p.gun2 : p.gun;
+        if (!G) return;
         const q = this.room.players.get(m.id);
         if (m.id && (!q || q.riding !== p.id)) return;
-        p.gunner = m.id ? q.id : 0;
-        p.gun.on = 0;
+        const id = m.id ? q.id : 0;
+        if (two) {
+          p.gunner2 = id;
+          if (id && p.gunner === id) p.gunner = 0;
+        } else {
+          p.gunner = id;
+          if (id && p.gunner2 === id) p.gunner2 = 0;
+        }
+        G.on = 0;
         return this.tellSeats(p);
       }
     }
@@ -14549,16 +14559,19 @@ var Room = class {
     this.by = null;
     const D = p.riding && this.players.get(p.riding);
     if (LIFE.test(m.t)) {
-      if (D && m.t !== "life" && D.gunner !== p.id) return;
+      if (D && m.t !== "life" && D.gunner !== p.id && D.gunner2 !== p.id) return;
       if (m.t === "life" && !this.life) this.life = new Life(this);
       return this.life?.hear(p, m);
     }
     if (D) {
-      if (GUNNED.test(m.t) && D.gunner === p.id && D.gun) {
+      const two = D.gunner2 === p.id && D.gun2, g1 = D.gun;
+      if (GUNNED.test(m.t) && (two || D.gunner === p.id && D.gun)) {
         this.by = p;
+        if (two) D.gun = D.gun2;
         try {
           return this.hear_(D, m);
         } finally {
+          D.gun = g1;
           this.by = null;
         }
       }
@@ -14655,6 +14668,11 @@ var Room = class {
           p.standAt = 0;
         }
         p.gun = p.jet ? { n: 8, t: Date.now(), rate: 24, reach: 1150 } : p.tank ? { n: 6, t: Date.now(), rate: 21 } : p.admin && ARMABLE.includes(m.id) && isGun(m.cfg.turret) ? { n: 6, t: Date.now(), k: m.cfg.turret, rate: GUNS[m.cfg.turret].rate + 1, reach: GUNS[m.cfg.turret].reach } : null;
+        {
+          const k = p.admin && ARMABLE.includes(m.id) && gun2Of(m.cfg);
+          p.gun2 = k ? { n: 6, t: Date.now(), k, rate: GUNS[k].rate + 1, reach: GUNS[k].reach, two: 1 } : null;
+          if (!k) p.gunner2 = 0;
+        }
         p.car = { id: m.id, cfg: m.cfg };
         p.ver++;
         if (!same2 || !this.care.real || !this.care.mine(p)) this.care.take(p, m.id);
@@ -14697,7 +14715,7 @@ var Room = class {
           s.push(h.map((v) => +v.toFixed(2)));
         }
         G.on = m.on ? 1 : 0;
-        return this.near(p, { t: "gun", id: p.id, on: G.on, y: +m.y.toFixed(3), p: +Math.max(GUN.p[0], Math.min(GUN.p[1], m.p)).toFixed(3), ...s.length ? { s } : {} }, p.jet ? 2600 : 900);
+        return this.near(p, { t: "gun", id: p.id, ...G.two ? { b: 2 } : {}, on: G.on, y: +m.y.toFixed(3), p: +Math.max(GUN.p[0], Math.min(GUN.p[1], m.p)).toFixed(3), ...s.length ? { s } : {} }, p.jet ? 2600 : 900);
       }
       case "shell": {
         const v3 = (a, k) => Array.isArray(a) && a.length === 3 && a.every((v) => Number.isFinite(v) && Math.abs(v) < k), now = Date.now();
@@ -15057,7 +15075,7 @@ var Player = class {
   card(full, v) {
     const c = this.room.care, k = v && this.car && this.room.shows(v, this);
     if (k) this.seen.add(v.id);
-    return { id: this.id, name: this.name, admin: this.admin ? 1 : 0, owner: this.owner ? 1 : 0, car: k ? this.car : null, ver: this.ver, race: this.race, away: this.ws ? 0 : 1, free: c.free(this) ? 1 : 0, seats: c.seats(this), g: this.gunner || 0, on: this.riding || 0, ...full ? { ...k ? this.look() : {}, harm: this.harm || null } : {} };
+    return { id: this.id, name: this.name, admin: this.admin ? 1 : 0, owner: this.owner ? 1 : 0, car: k ? this.car : null, ver: this.ver, race: this.race, away: this.ws ? 0 : 1, free: c.free(this) ? 1 : 0, seats: c.seats(this), g: this.gunner || 0, h: this.gunner2 || 0, on: this.riding || 0, ...full ? { ...k ? this.look() : {}, harm: this.harm || null } : {} };
   }
 };
 var Strip = class {

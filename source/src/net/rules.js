@@ -53,7 +53,7 @@ export const RACE_CARS = ['c5', 'supra', 'r34', 'rx7', 'challenger', 'p993', 'm3
 export const COATS = ['#c20d12', '#0d3fae', '#eceeed', '#ee5a08', '#0c7a38', '#5a1a9c', '#0c0d10', '#a4a8ad', '#6b7d2a', '#1a9fb0'];
 export const CARS = ['c5', 'supra', 'r34', 'rx7', 'challenger', 'p993', 'm3e30', 'gt500', 's13', 'evo5', 'miata', 'nsx', 'm3e46', 'evo9', 'e55', 'light92', 'light04', 'raptor', 'srt10', 'silverado', 'tacoma', 'jeep', 'tahoe', 'x5', 'g500', 'ssilv', 'impala', 'crf450r', 'yz450f', 'kx450', 'ktm450', 'rmz450', 'regera', 'm1abrams', 'f16', 'cessna', 'heli'];
 /** what only the frog account may drive or fit. Any part whose id starts with adm is one of frog's. The server checks every car it is told about against these */
-export const ADMIN_CARS = ['regera', 'm1abrams', 'f16'], TANKS = ['m1abrams'], PLANES = ['f16', 'cessna', 'heli'], ADMIN_SLOTS = ['armor', 'turret', 'armfin', 'rearx', 'aerox', 'catlook', 'catart', 'catin', 'catfx', 'catsnd'], ARMABLE = ['light92', 'light04', 'raptor', 'srt10', 'silverado', 'tacoma', 'ssilv', 'jeep', 'tahoe', 'x5', 'g500'];
+export const ADMIN_CARS = ['regera', 'm1abrams', 'f16'], TANKS = ['m1abrams'], PLANES = ['f16', 'cessna', 'heli'], ADMIN_SLOTS = ['armor', 'turret', 'turret2', 'armfin', 'rearx', 'aerox', 'catlook', 'catart', 'catin', 'catfx', 'catsnd'], ARMABLE = ['light92', 'light04', 'raptor', 'srt10', 'silverado', 'tacoma', 'ssilv', 'jeep', 'tahoe', 'x5', 'g500'];
 export const adminOnly = (id, cfg) => ADMIN_CARS.includes(id) || !!cfg && ADMIN_SLOTS.some(k => k in cfg && cfg[k] !== 'none' && cfg[k] !== 'stock' && k !== 'armfin') || !!cfg && Object.keys(cfg).some(k => k !== 'plateText' && /^adm/i.test(String(cfg[k])));
 export const GUN = { rate: 9, reach: 420, y: [-3.2, 3.2], p: [-.30, 1.0] }, SHELL = { gap: 1900, reach: 950 };
 /** the guns that fit the roof ring. d: what one hit does to a plain car, a: to plates, e: kJ into a wall, all against the standard gun = 1. The game draws and fires with them, the server decides with them */
@@ -65,6 +65,8 @@ export const GUNS = {
   gl: { name: 'Grenade launcher', rate: 1.6, d: 3, a: 4, e: 1100, heat: .055, cool: .07, belt: 24, load: 5, kick: 60, shake: 1.6, spread: 1.2, reach: 300, pitch: .8, vol: .9, flash: .8, tip: .98, nade: 5, kg: 260 },
 };
 export const isGun = k => Object.hasOwn(GUNS, k), gunOf = cfg => isGun(cfg?.turret) ? GUNS[cfg.turret] : null;
+/** the second gun: only on a 6x6 with a camper shell, and only a passenger can work it */
+export const gun2Of = cfg => cfg?.axles === 'six' && cfg.bedacc === 'cap' && isGun(cfg.turret2) ? cfg.turret2 : null;
 /** plates. lvl: thickness step, take: share of a crash that still gets through a whole section, need: standard hits a plate stands, kg. 'heavy' is the id the first package was saved under: it is the medium one now. thin: how much less the small guns do */
 export const ARMOR = { none: { lvl: 0, take: 1, need: 13, kg: 0, thin: 1 }, light: { lvl: 1, take: .75, need: 6, kg: 620, thin: 1, wear: .017 }, heavy: { lvl: 2, take: .5, need: 13, kg: 1650, thin: 1, wear: .012, hold: 1 }, max: { lvl: 3, take: .2, need: 60, kg: 3400, thin: .6, wear: .0115 } }, ARMOR_AT = [ARMOR.none, ARMOR.light, ARMOR.heavy, ARMOR.max];
 export const armorOf = cfg => Object.hasOwn(ARMOR, cfg?.armor) ? ARMOR[cfg.armor] : ARMOR.none;
