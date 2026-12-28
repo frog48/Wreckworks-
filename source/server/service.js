@@ -74,7 +74,7 @@ export class Care {
       case 'putout': { const q = this.room.players.get(m.id); if (q && q.riding === p.id) this.off(q, 'out'); return; }
       case 'noride': p.noRide = !!m.on; if (p.noRide) for (const [n, a] of this.asks) if (a.q === p && !a.seat) { this.asks.delete(n); a.p.send({ t: 'rideno', id: p.id, why: 'none' }); } p.send({ t: 'noride', on: p.noRide ? 1 : 0 }); return this.tellFree(p);
       case 'seat': { if (!D || !Number.isInteger(m.i)) return; const s = this.seats(D); if (!(m.i > 0 && m.i < s.length) || s[m.i]) return p.send({ t: 'seatno' }); s[s.indexOf(p.id)] = 0; s[m.i] = p.id; p.seat = m.i; return this.tellSeats(D); }
-      case 'gunner': { const two = m.b === 2, G = two ? p.gun2 : p.gun; if (!G) return; const q = this.room.players.get(m.id); if (m.id && (!q || q.riding !== p.id)) return; const id = m.id ? q.id : 0; if (two) { p.gunner2 = id; if (id && p.gunner === id) p.gunner = 0; } else { p.gunner = id; if (id && p.gunner2 === id) p.gunner2 = 0; } G.on = 0; return this.tellSeats(p); }
+      case 'gunner': { const two = m.b === 2, G = two ? p.gun2 : p.gun; if (!G) return; const q = this.room.players.get(m.id); if (m.id && (!q || q.riding !== p.id && !(two && q === p))) return; if (two && q === p && p.gunner2 && p.gunner2 !== p.id) return this.tellSeats(p); const id = m.id ? q.id : 0; if (two) { p.gunner2 = id; if (id && p.gunner === id) p.gunner = 0; } else { p.gunner = id; if (id && p.gunner2 === id) p.gunner2 = 0; } G.on = 0; return this.tellSeats(p); }
     }
   }
   step(now) {

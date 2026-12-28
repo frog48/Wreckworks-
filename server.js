@@ -3872,7 +3872,7 @@ var import_websocket = __toESM(require_websocket(), 1);
 var import_websocket_server = __toESM(require_websocket_server(), 1);
 
 // src/net/build.js
-var BUILD = "b4442b1fa3b1";
+var BUILD = "ccb224beb1da";
 
 // src/net/places.js
 var SPEED_PTS = [[-120, 100], [-20, 100], [80, 100], [150, 96], [208, 72], [238, 22], [232, -40], [206, -96], [170, -148], [166, -204], [148, -262], [92, -306], [10, -330], [-100, -340], [-210, -336], [-310, -326], [-384, -304], [-418, -256], [-396, -208], [-338, -196], [-262, -200], [-196, -186], [-160, -146], [-168, -98], [-218, -66], [-292, -66], [-372, -60], [-446, -34], [-484, 20], [-470, 72], [-414, 98], [-330, 100], [-220, 100]];
@@ -11646,7 +11646,8 @@ var Care = class {
         const two = m.b === 2, G = two ? p.gun2 : p.gun;
         if (!G) return;
         const q = this.room.players.get(m.id);
-        if (m.id && (!q || q.riding !== p.id)) return;
+        if (m.id && (!q || q.riding !== p.id && !(two && q === p))) return;
+        if (two && q === p && p.gunner2 && p.gunner2 !== p.id) return this.tellSeats(p);
         const id = m.id ? q.id : 0;
         if (two) {
           p.gunner2 = id;
@@ -14576,6 +14577,14 @@ var Room = class {
         }
       }
       if (!/^(getout|seat|harm|name|leave|gas|say|mark|lean)$/.test(m.t)) return;
+    } else if (p.gunner2 === p.id && p.gun2 && GUNNED.test(m.t)) {
+      const g1 = p.gun;
+      p.gun = p.gun2;
+      try {
+        return this.hear_(p, m);
+      } finally {
+        p.gun = g1;
+      }
     } else if (p.gunner && GUNNED.test(m.t) && !(m.t === "ruin" && /^(car|tank|truck|bus|debris|fuel|plane|jet)$/.test(m.k))) {
       p.refused = (p.refused || 0) + 1;
       return;

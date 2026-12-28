@@ -85,6 +85,7 @@ export class Room {
   hear(p, m) {
     p.heard = Date.now(); this.by = null; const D = p.riding && this.players.get(p.riding); if (LIFE.test(m.t)) { if (D && m.t !== 'life' && D.gunner !== p.id && D.gunner2 !== p.id) return; if (m.t === 'life' && !this.life) this.life = new Life(this); return this.life?.hear(p, m); }
     if (D) { const two = D.gunner2 === p.id && D.gun2, g1 = D.gun; if (GUNNED.test(m.t) && (two || D.gunner === p.id && D.gun)) { this.by = p; if (two) D.gun = D.gun2; try { return this.hear_(D, m); } finally { D.gun = g1; this.by = null; } } if (!/^(getout|seat|harm|name|leave|gas|say|mark|lean)$/.test(m.t)) return; }
+    else if (p.gunner2 === p.id && p.gun2 && GUNNED.test(m.t)) { const g1 = p.gun; p.gun = p.gun2; try { return this.hear_(p, m); } finally { p.gun = g1; } }
     else if (p.gunner && GUNNED.test(m.t) && !(m.t === 'ruin' && /^(car|tank|truck|bus|debris|fuel|plane|jet)$/.test(m.k))) { p.refused = (p.refused || 0) + 1; return; }
     return this.hear_(p, m);
   }
