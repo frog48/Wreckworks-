@@ -9,6 +9,7 @@ const n2 = (x, z) => { const i = Math.floor(x), j = Math.floor(z), a = x - i, b 
 /** which of the three paints a brick gets */
 const CAMO = {
   none: () => 0, wood: p => { const n = n2(p.x * .85 + p.y * .6 + 7, p.z * .9 + p.y * .5 + 3), m = n2(p.x * .9 + 21, p.z * .8 + p.y + 11); return m > .66 ? 2 : n > .52 ? 1 : 0; }, desert: p => n2(p.x * .6 + p.y * .9 + 4, p.z * .7 + 9) > .60 ? 1 : 0, winter: p => { const n = n2(p.x * 1.2 + 5, p.z * 1.1 + p.y * 1.3); return n > .70 ? 2 : n > .52 ? 1 : 0; },
+  pink: p => { const n = n2(p.x * .85 + p.y * .6 + 7, p.z * .9 + p.y * .5 + 3), m = n2(p.x * .9 + 21, p.z * .8 + p.y + 11); return m > .66 ? 2 : n > .52 ? 1 : 0; },
   digital: p => { const q = v => Math.round(v * 3) / 3, n = n2(q(p.x) * 1.7 + 2, q(p.z) * 1.7 + q(p.y) * 2.1) * .7 + h2(q(p.x), q(p.y), q(p.z)) * .3; return n > .62 ? 2 : n > .44 ? 1 : 0; }, tiger: p => Math.sin(p.x * 4.6 + Math.sin(p.z * 2.4 + p.y * 3) * 1.5) > .45 ? 1 : 0, splinter: p => { const a = Math.sin(p.x * 1.7 + p.z * 2.3 + p.y) + Math.sin(p.x * -2.1 + p.z * 1.3 - p.y * 1.7); return a > .7 ? 2 : a < -.35 ? 1 : 0; },
 };
 const SKIN = ['Yellow', 'RoofPaint', 'Stripe'];

@@ -7,14 +7,14 @@ const WHY = { side: 'The front washed out and the bike went down.', loop: 'Too m
 /** pegs and seat of the build that is on the bike */
 export function seatOf(CAR, SPEC) { const S = CAR.S, b = CAR.body, o = CAR.opt(b.cfgNow || CAR.STOCK, 'pegs') || {}, y = (S.peg?.[1] ?? .398) - (o.low || 0) / 1000, x = (S.peg?.[0] ?? -.15) - (o.back || 0) / 1000; return { pegs: [[x, y, -.178], [x, y, .178]], seat: [-.13, (S.seat.y[3]?.[1] ?? .932) + (SPEC.seatUp || 0)] }; }
 const SUIT = { crf450r: 'red', yz450f: 'blue', kx450: 'green', ktm450: 'orange', rmz450: 'yellow' };
-export const riderColor = (p = '', id) => /red|crimson/.test(p) ? 'red' : /blue|navy|sky|teal/.test(p) ? 'blue' : /green|lime|olive/.test(p) ? 'green' : /orange|copper|sunset/.test(p) ? 'orange' : /yellow|gold/.test(p) ? 'yellow' : SUIT[id] || 'red';
+export const riderColor = (p = '', id, cat) => cat ? 'pinkcat' : /pink|blush|petal|rose/.test(p) ? 'pink' : /red|crimson/.test(p) ? 'red' : /blue|navy|sky|teal/.test(p) ? 'blue' : /green|lime|olive/.test(p) ? 'green' : /orange|copper|sunset/.test(p) ? 'orange' : /yellow|gold/.test(p) ? 'yellow' : SUIT[id] || 'red';
 export class BikePlay {
   /** o: scene world chassis veh SPEC parts car sound fx state peds warn tell place ORIGIN_Y */
   constructor(o) { Object.assign(this, o); this.rider = null; this.t = 0; this.rough = 0; this.dabT = 0; this.crashed = false; $('cBack').onclick = () => this.again(); $('cFix').onclick = () => this.again(true); $('cRoad').onclick = () => this.again(true, true); }
   get on() { return !!this.SPEC.bike; }
   /** the figure in the colours of the bike */
   dress() { const { parts, car } = this; if (!this.on) { this.skid(.38); if (this.rider) { this.rider.mount(car.inner); this.rider.visible = false; } this.clear(); return; } const c = this.color(); this.rider ||= new Rider(car.inner, c); this.rider.wear(c); this.rider.visible = this.state.mode === 'drive'; this.at = seatOf(parts.CAR, this.SPEC); }
-  color() { return riderColor(this.cfg()?.paint, this.parts.CAR.id); }
+  color() { return riderColor(this.cfg()?.paint, this.parts.CAR.id, this.parts.CAR.bike && this.cfg()?.catlook === 'admears'); }
   /** what the figure is told each frame */
   figure(steer, seen) { const { car, veh, SPEC } = this, h = holds(car.body, car.geoB.F, steer, this.at.pegs, car.hosts.fork?.pivot || V(0, 1, 0)), t = car.hosts.slide ? 0 : 0; void t; return { ...h, seat: this.at.seat, steer, lean: veh.lean || 0, speed: veh.speed || 0, rx: veh.rx || 0, air: veh.airT > .08, rough: this.rough, gas: veh.throttle || 0, brake: veh.brakeP || 0, dab: veh.dab ?? 1, foot: this.foot || 0, wheelie: veh.wheelie > .15, pitch: veh.pitch || 0, ay: this.ay || 0, ground: this.floor, ...seen, SPEC }; }
   pose(dt) {

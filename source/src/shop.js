@@ -3,22 +3,25 @@ import { strip, isAdm } from './hero/admin.js';
 import { BIKE_IDS, plateText, FIT, CATS as CARCATS, SLOTS, SLOT, PANEL_LIST, STOCK, PAINTS, KEEP, CAR, CARS, ORDER, opt, clean, same, settle, blocked, limits, figures, tune } from './parts.js';
 import { account } from './account.js';
 import { ADMIN_CARS, ADMIN_SLOTS } from './net/rules.js';
+import { KITTY, has } from './cat.js';
+import { stock as keeliStock } from './keeli.js';
 import { OFFROAD } from './hero/dig.js';
 const cats = () => CAR.CATS || CARCATS;
-const $ = id => document.getElementById(id), KEY = 'wreckworks.garage.2', OLD = 'wreckworks.garage.1';
+const $ = id => document.getElementById(id), KEY = 'wreckworks.garage.2', OLD = 'wreckworks.garage.1', own = () => KEY + (account.admin && account.name !== 'frog' ? '.' + account.name.toLowerCase() : '');      // each administrator keeps a garage of their own, also on a shared computer
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
 const copy = c => ({ ...c, off: [...c.off] }), read = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
 
 /** Each car keeps its own build and its own list of saved builds, in the browser between visits. Changing one never touches the other */
 export class Store {
-  constructor() {
-    const d = read(KEY), old = d ? null : read(OLD); this.car = CARS[d?.car] ? d.car : 'c5'; this.cars = {};
+  constructor() { this.load(); }
+  load() {
+    this.key = own(); const mine = this.key !== KEY, d = read(this.key), old = d || mine ? null : read(OLD); this.gift = d?.gift || 0; this.car = CARS[d?.car] ? d.car : 'c5'; this.cars = {};
     for (const id of ORDER) { const q = d?.cars?.[id] || (id === 'c5' ? old : null), C = CARS[id]; this.cars[id] = { cfg: C.clean(q?.cfg), builds: Array.isArray(q?.builds) ? q.builds.filter(b => b && typeof b.name === 'string').slice(0, 24).map(b => ({ name: b.name.slice(0, 40), cfg: C.clean(b.cfg) })) : [], armed: q?.armed || null, kept: Array.isArray(q?.kept) ? q.kept.filter(b => b && b.cfg) : null, rig: q?.rig === 'digrig' ? 'digrig' : '', dig: q?.dig && C.SLOT.preset.opts.some(o => o.id === 'digrig') ? C.clean(q.dig) : null }; }
-    this.guard();
+    if (mine && !this.gift) { keeliStock(this, CARS); this.save(); } this.guard();
   }
-  /** what belongs to the frog account comes off when somebody else is playing, is set aside, and goes back on when frog returns. True if the car in use changed */
+  /** what belongs to the administrators comes off when somebody else is playing, is set aside, and goes back on when they return. True if the car in use changed */
   guard() {
-    let hit = false; for (const id of ORDER) { const q = this.cars[id], C = CARS[id]; if (C.bike || C.tank || C.plane) continue; if (account.admin) { if (q.armed) { q.cfg = C.clean({ ...q.cfg, ...q.armed }); q.armed = null; hit ||= id === this.car; } if (q.kept) { q.builds = [...q.builds, ...q.kept.map(b => ({ name: String(b.name).slice(0, 40), cfg: C.clean(b.cfg) }))]; q.kept = null; } continue; }
+    if (this.key !== own()) { this.save(); this.load(); return 'garage'; } let hit = false; for (const id of ORDER) { const q = this.cars[id], C = CARS[id]; if (account.admin) { if (q.armed) { q.cfg = C.clean({ ...q.cfg, ...q.armed }); q.armed = null; hit ||= id === this.car; } if (q.kept) { q.builds = [...q.builds, ...q.kept.map(b => ({ name: String(b.name).slice(0, 40), cfg: C.clean(b.cfg) }))]; q.kept = null; } continue; }
       const p = strip(q.cfg, C); if (p) { q.armed = { ...q.cfg }; q.cfg = C.settle(C.clean(p)); hit ||= id === this.car; } const mine = q.builds.filter(b => strip(b.cfg, C)); if (mine.length) { q.kept = [...(q.kept || []), ...mine]; q.builds = q.builds.filter(b => !mine.includes(b)); } if (q.dig) { const g = strip(q.dig, C); if (g) q.dig = C.clean(g); } }
     if (!account.mayDrive(this.car)) { this.car = 'c5'; hit = true; } return hit;
   }
@@ -26,7 +29,7 @@ export class Store {
   get builds() { return this.cars[this.car].builds; }
   /** each truck keeps its own version of the Dig Rig: whatever is installed while that build is on the car */
   keepDig() { const q = this.cars[this.car]; if (q.rig === 'digrig') q.dig = copy(q.cfg); }
-  save() { try { localStorage.setItem(KEY, JSON.stringify({ car: this.car, cars: this.cars })); return true; } catch { return false; } }
+  save() { try { localStorage.setItem(this.key, JSON.stringify({ car: this.car, cars: this.cars, gift: this.gift })); return true; } catch { return false; } }
 }
 /** the admin section, in the order it is shown */
 const ADMIN = [['Engines', ['engine', 'boost', 'psi']], ['Cooling', ['cooling', 'fans', 'oilc', 'cooler', 'piping']], ['Rear axle', ['rearx']], ['Aerodynamics', ['aerox']], ['Engine build', ['tune', 'guts', 'heads', 'cam', 'throttle', 'fuel']], ['Drivetrain', ['trans', 'clutch', 'shaft', 'diff']], ['Suspension, tires and brakes', ['susp', 'bars', 'tire', 'rack', 'brakes', 'pads']], ['Armor and turret', ['armorkit', 'armor', 'armfin', 'turret']]];
@@ -60,15 +63,15 @@ export class Menus {
   /** the garage's buttons and the shop's sections suit what is standing there */
   views() { const k = CAR.plane || (CAR.bike ? 'bike' : CAR.tank ? 'tank' : 'car'); if (this.vk === k) return; this.vk = k; $('gViews').replaceChildren(...(CAR.plane === 'jet' ? [['full', 'Whole jet'], ['nose', 'Nose'], ['side', 'Right side'], ['sideL', 'Left side'], ['high', 'From above'], ['rear', 'Rear'], ['exhaust', 'Engine'], ['belly', 'Weapons'], ['gear', 'Landing gear'], ['cockpit', 'Canopy'], ['inside', 'Cockpit']] : CAR.plane ? [['full', 'Whole plane'], ['nose', 'Nose'], ['side', 'Right side'], ['sideL', 'Left side'], ['high', 'From above'], ['rear', 'Tail'], ['gear', 'Landing gear'], ['cockpit', 'Doors'], ['inside', 'Cockpit']] : CAR.tank ? [['full', 'Whole tank'], ['front', 'Front'], ['side', 'Side'], ['rear', 'Rear'], ['barrel', 'Cannon'], ['mg', 'Side weapon'], ['turret', 'Turret'], ['track', 'Tracks'], ['deck', 'Engine deck'], ['under', 'Underside'], ['inside', 'Inside']] : CAR.bike ? [['full', 'Whole bike'], ['front', 'Front'], ['side', 'Right side'], ['sideL', 'Left side'], ['rear', 'Rear'], ['cockpit', 'Handlebar'], ['motor', 'Engine'], ['fork', 'Fork'], ['shock', 'Shock'], ['under', 'Underneath']] : [['full', 'Whole car'], ['front', 'Front'], ['side', 'Side'], ['rear', 'Rear'], ['inside', 'Interior'], ['bay', 'Engine bay'], ['wheel', 'Wheels'], ['under', 'Underneath']]).map(([id, name]) => { const b = el('button', '', name); b.dataset.v = id; b.onclick = () => { this.app.garage.go(id); this.marks(); }; return b; })); }
   tabs() { const k = CAR.plane || (CAR.bike ? 'bike' : CAR.tank ? 'tank' : 'car'); if (this.tk === k) return; this.tk = k; $('sCats').replaceChildren(...cats().map(c => { const b = el('button', '', c.name); b.dataset.c = c.id; b.onclick = () => this.open(c.id); return b; })); }
-  /** only frog sees frog's things. Hiding them is a courtesy; what counts is that the server refuses them from anybody else */
-  rights() { for (const e of document.querySelectorAll('#cList [data-admin]')) e.hidden = !account.admin; for (const b of $('sCats').children) if (b.dataset.c === 'armor') b.hidden = !this.armory(); }
+  /** only the administrators see their things. Hiding them is a courtesy; what counts is that the server refuses them from anybody else */
+  rights() { for (const e of document.querySelectorAll('#cList [data-admin]')) e.hidden = !account.admin; for (const b of $('sCats').children) if (b.dataset.c === 'armor') b.hidden = !this.armory(); else if (b.dataset.c === KITTY.id) b.hidden = !account.admin; }
   armory() { return account.admin && !CAR.bike && !CAR.tank && !CAR.plane; }
   next(d) { let i = ORDER.indexOf(CAR.id); do i = (i + d + ORDER.length) % ORDER.length; while (!account.mayDrive(ORDER[i])); return ORDER[i]; }
   /** every car in the building, with the build each one is wearing */
   pick(on = true) { if (this.moving) return; const d = $('cars'); d.hidden = !on; if (!on) return; this.rights(); for (const b of d.querySelectorAll('.cc')) { const id = b.dataset.car, me = id === CAR.id, n = CARS[id].changed(this.app.store.cars[id].cfg); b.classList.toggle('on', me); b.setAttribute('aria-pressed', me); b.lastChild.textContent = n ? `${n} changed` : 'Stock'; if (me) { b.scrollIntoView({ block: 'center' }); b.focus({ preventScroll: true }); } } }
   /** bring the other car into the garage. Its own build comes with it */
   async change(id) {
-    const { app } = this; if (!account.mayDrive(id)) return this.note('Only the frog account can use that'); if (id === CAR.id || this.moving || app.busy) return; this.moving = true; document.body.classList.add('moving'); if (!app.loaded(id)) this.note(`Rolling in the ${CARS[id].name}`);
+    const { app } = this; if (!account.mayDrive(id)) return this.note('Only an administrator can use that'); if (id === CAR.id || this.moving || app.busy) return; this.moving = true; document.body.classList.add('moving'); if (!app.loaded(id)) this.note(`Rolling in the ${CARS[id].name}`);
     try { const ready = app.load(id); await app.garage.handover(async () => { await ready; await app.switchCar(id); }); this.draft = copy(app.store.cfg); this.enter(app.now); } finally { this.moving = false; document.body.classList.remove('moving'); }
   }
   names() { this.views(); this.tabs(); $('gHood').style.display = CAR.bike || CAR.tank || CAR.plane ? 'none' : ''; for (const id of ['mCar', 'gCar']) $(id).textContent = CAR.name; for (const id of ['mYear', 'gYear']) $(id).textContent = CAR.year; $('sCar').textContent = `${CAR.name}, ${CAR.year}`; $('gStock').textContent = `Restore stock ${CAR.K.name}`;  }
@@ -87,7 +90,7 @@ export class Menus {
   }
 
   // ---- shop ----
-  open(cat) { if (!cats().some(c => c.id === cat)) cat = 'preset'; const off = CAR.SLOT.preset.opts.some(o => o.id === 'digrig'); for (const b of $('sCats').children) if (b.dataset.c === 'offroad') b.hidden = !off; if (cat === 'offroad' && !off || cat === 'armor' && !this.armory()) cat = 'preset'; this.rights(); this.cat = cat; for (const b of $('sCats').children) { const on = b.dataset.c === cat; b.classList.toggle('on', on); if (on) b.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' }); } this.app.garage.go(cats().find(c => c.id === cat).view); this.panel(); $('sList').scrollTop = 0; }
+  open(cat) { if (!cats().some(c => c.id === cat)) cat = 'preset'; const off = CAR.SLOT.preset.opts.some(o => o.id === 'digrig'); for (const b of $('sCats').children) if (b.dataset.c === 'offroad') b.hidden = !off; if (cat === 'offroad' && !off || cat === 'armor' && !this.armory() || cat === KITTY.id && !account.admin) cat = 'preset'; this.rights(); this.cat = cat; for (const b of $('sCats').children) { const on = b.dataset.c === cat; b.classList.toggle('on', on); if (on) b.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' }); } this.app.garage.go(cats().find(c => c.id === cat).view); this.panel(); $('sList').scrollTop = 0; }
   look(s) { const v = typeof s === 'string' ? s : s.view || cats().find(c => c.id === s.cat).view; this.app.garage.go(v); }
   set(id, v) {
     if (!account.maySlot(id, v)) return; if (id === 'preset') this.rig = v;
@@ -114,7 +117,7 @@ export class Menus {
       } else {
         const g = el('div', s.kind === 'color' || s.opts.some(o => o.css) ? 'swatches' : 'grid');
         for (const o of s.opts) {
-          if (keepIt && !keepIt(o) && d[s.id] !== o.id || cat.id !== 'armor' && isAdm(o.id) && d[s.id] !== o.id) continue;
+          if (keepIt && !keepIt(o) && d[s.id] !== o.id || cat.id !== 'armor' && cat.id !== KITTY.id && isAdm(o.id) && d[s.id] !== o.id) continue;
           const kit = s.kind === 'kit', all = q => s.full ? SLOTS.every(z => z.kind === 'kit' || KEEP.includes(z.id) && !(z.id in o.set) || q[z.id] === (o.set[z.id] ?? STOCK[z.id]) || z.id === 'psi' && q.boost === 'none') : Object.entries(o.set).every(([k, v]) => q[k] === v), sel = kit ? all(d) : d[s.id] === o.id, has = kit ? all(a) : a[s.id] === o.id, why = kit ? null : blocked(d, s.id, o.id), b = el('button', 'opt' + (sel ? ' on' : '')); b.dataset.o = `${s.id}:${o.id}`; b.setAttribute('aria-pressed', sel);
           if (o.css) { const i = el('i'); i.style.background = o.css === 'body' ? PAINTS[d.paint][1] || '#f9be18' : o.css; b.append(i); } b.append(el('b', '', o.name)); if (why || o.note) b.append(el('span', '', why || o.note)); if (kit && s.full) { const f = this.fig(settle({ ...copy(STOCK), ...Object.fromEntries(KEEP.map(k => [k, d[k]])), ...o.set })); b.append(el('span', 'nums', `${f.hp} hp, ${f.lb.toLocaleString('en-US')} lb, ${f.lat.toFixed(2)} g`)); } if (sel || has) b.append(el('em', '', has ? 'Installed' : 'Preview')); if (why) b.disabled = true;
           b.onclick = () => { this.look(s); this.set(s.id, o.id); }; g.append(b);

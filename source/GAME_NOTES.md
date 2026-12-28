@@ -59,6 +59,10 @@ Read this first, then open only the files you need. Updated at the end of Phase 
 - Riding: `riding.js` SAY messages (Z, 1-8), lean out (Q), marker on the map goes to the driver, `wheel`: the first rider takes over when the driver leaves (`state.loan`).
 - `node server/load.mjs` measures 1, 5 and 20 players: CPU 5 / 11 / 31 % of a core, memory 158 / 173 / 200 MB, 3 / 22 / 151 KB/s in all.
 
+## Admins and the cat kit (Realism Update part 9)
+Admins are the list `ADMINS` in `src/net/names.js`; the key of each comes from the environment name given there, and which key is typed decides which account opens (`server/accounts.js`). If a player already owns an admin's name, it stays theirs and the log and `/health` say "taken". Neither admin can kick the other. Each admin except frog keeps the garage under its own browser key.
+`src/cat.js`: slots catlook, catface, catart, catwheel, catin, catfx, catsnd (all options start with "adm", so the server refuses them from players). Graphics are cut from the vehicle's own triangles and join the brick they lie on; ears, tail and toys are bricks. `src/keeli.js`: her eight builds, put in her garage the first time she signs in. Key 6 or the Meow button is the horn.
+
 ## Midtown (Realism Update part 3)
 `src/midtown.js` holds everything between z 1640 and 1990: `midRoads` (streets), `midFill` (blocks), `mzone` (zones), Harbor Park, theatre row, market, school, and `underLoop` (parking, courts, murals under I-43). After any change to the city plan run `node tools/table.mjs` and `node tools/streets.mjs`.
 
@@ -78,7 +82,7 @@ Read this first, then open only the files you need. Updated at the end of Phase 
 - [ ] 6 Realistic driving and weight
 - [ ] 7 Graphics
 - [ ] 8 Paint shades
-- [ ] 9 Keeli admin account (key only in Railway, KEELI_KEY)
+- [x] 9 Keeli admin account (key only in Railway, KEELI_KEY; at least 20 characters. `/health` shows `admins.keeli`: ready, nokey, unusable or taken)
 - [ ] 10 Extras and modes
 - [ ] 11 More realism (walking first)
 - [x] Source files saved in the repo (`source/`, by w/source.sh, which stops if it finds a key)

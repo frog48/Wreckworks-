@@ -68,6 +68,7 @@ export class FX {
     this.fm = new THREE.InstancedMesh(tri, new THREE.MeshStandardMaterial({ color: 0xa9c6cc, roughness: .08, metalness: .1, transparent: true, opacity: .78, flatShading: true, side: THREE.DoubleSide }), F); this.fm.frustumCulled = false; this.fm.count = 0; scene.add(this.fm); this.frag = [];
   }
   skid(i, p, side, width, a) {
+    if (this.paw?.(i)) { this.last[i] = null; if (a > .02) this.cat.mark(i, p, side); return; }
     if (a <= .02) { this.last[i] = null; return; } const y = p.y + .008, pb = this.last[i]; if (pb) { const d = new THREE.Vector3().subVectors(p, pb.p).setY(0); if (d.lengthSq() < .0196) return; d.normalize(); side = new THREE.Vector3(-d.z, 0, d.x); } const l = new THREE.Vector3(p.x - side.x * width / 2, y, p.z - side.z * width / 2), r = new THREE.Vector3(p.x + side.x * width / 2, y, p.z + side.z * width / 2), b = this.last[i];
     if (b && b.p.distanceTo(p) < 2.2) { const k = this.sk = (this.sk + 1) % this.N, P = this.sg.attributes.position, C = this.sg.attributes.color; [b.l, b.r, l, r].forEach((v, j) => { P.setXYZ(k * 4 + j, v.x, v.y, v.z); C.setXYZW(k * 4 + j, .02, .02, .022, j < 2 ? b.a : a); }); P.needsUpdate = C.needsUpdate = true; }
     this.last[i] = { p: p.clone(), l, r, a };

@@ -1,18 +1,22 @@
 // Who is who. One list of usernames for the whole game, kept on the server's disk. A browser only holds a long random token; the server keeps that
 // token's fingerprint, so neither the file nor anything sent to other players can be used to sign in as somebody else.
 import fs from 'node:fs'; import path from 'node:path'; import { createHash, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
-import { ADMIN, badName, nameKey, TEXT } from '../src/net/names.js';
+import { ADMINS, badName, nameKey, TEXT } from '../src/net/names.js';
 const sha = s => createHash('sha256').update(String(s)).digest('hex'), TOKEN = /^[\w-]{16,64}$/, CODE = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const no = (why, x) => ({ ok: 0, why, text: TEXT[why] || TEXT.bad, ...x });
 export class Accounts {
-  /** key: the admin key, from the server's own settings. It is never written to the file or to the log */
-  constructor(dir, key, log = () => {}) { this.file = path.join(dir, 'accounts.json'); this.dir = dir; this.log = log; this.adminKey = typeof key === 'string' && key.trim().length >= 12 ? sha(key.trim()) : null; this.by = new Map(); this.names = new Map(); this.tokens = new Map(); this.tries = new Map(); this.load(); setInterval(() => { const n = Date.now(); for (const [k, L] of this.tries) if (!L.some(t => n - t < 9e5)) this.tries.delete(k); }, 6e5).unref?.(); }
+  /** keys: { frog, keeli }, from the server's own settings. They are never written to the file or to the log */
+  constructor(dir, keys, log = () => {}) { this.file = path.join(dir, 'accounts.json'); this.dir = dir; this.log = log; this.keys = new Map(); this.state = {}; for (const A of ADMINS) { const k = typeof keys?.[A.id] === 'string' ? keys[A.id].trim() : '', ok = k.length >= (A.id === 'frog' ? 12 : 20) && !/[{}$]/.test(k) && ![...this.keys.values()].includes(sha(k)); if (ok) this.keys.set(A.id, sha(k)); this.state[A.id] = ok ? 'ready' : k ? 'unusable' : 'nokey'; } this.by = new Map(); this.names = new Map(); this.tokens = new Map(); this.tries = new Map(); this.load(); setInterval(() => { const n = Date.now(); for (const [k, L] of this.tries) if (!L.some(t => n - t < 9e5)) this.tries.delete(k); }, 6e5).unref?.(); }
   load() {
     let L = []; try { L = JSON.parse(fs.readFileSync(this.file, 'utf8')); } catch (e) { if (e.code !== 'ENOENT') { this.log('accounts file unreadable, keeping a copy', e.message); try { fs.copyFileSync(this.file, this.file + '.bad-' + Date.now()); } catch {} } }
-    for (const a of Array.isArray(L) ? L : []) if (a?.id && typeof a.name === 'string') this.keep({ id: a.id, name: a.name, role: a.id === ADMIN ? 'admin' : 'player', tokens: Array.isArray(a.tokens) ? a.tokens : [], code: a.code || null, made: a.made || 0, changed: a.changed || 0 });
-    if (!this.by.has(ADMIN)) this.keep({ id: ADMIN, name: ADMIN, role: 'admin', tokens: [], code: null, made: Date.now(), changed: 0 });      // frog exists from the first start, so nobody can ever get there first
-    // a new admin key signs every device out of the frog account
-    const f = this.by.get(ADMIN), was = (Array.isArray(L) ? L : []).find(a => a?.id === ADMIN)?.kf || null; f.kf = this.adminKey ? sha('kf' + this.adminKey) : null; if (was !== f.kf && f.tokens.length) { for (const t of f.tokens) this.tokens.delete(t); f.tokens = []; } if (was !== f.kf) this.save();
+    for (const a of Array.isArray(L) ? L : []) if (a?.id && typeof a.name === 'string') this.keep({ id: a.id, name: a.name, role: ADMINS.some(A => A.id === a.id) ? 'admin' : 'player', tokens: Array.isArray(a.tokens) ? a.tokens : [], code: a.code || null, made: a.made || 0, changed: a.changed || 0 });
+    // the admins exist from the first start, so nobody can ever get there first. If a player already has the name, it stays theirs and the log says so
+    let save = 0; for (const A of ADMINS) {
+      if (!this.by.has(A.id)) { const has = this.names.get(nameKey(A.name)); if (has) { this.state[A.id] = 'taken'; this.keys.delete(A.id); this.log(`a player already has the reserved name ${A.name}`); continue; } this.keep({ id: A.id, name: A.name, role: 'admin', tokens: [], code: null, made: Date.now(), changed: 0 }); save = 1; }
+      // a new key signs every device out of that account
+      const f = this.by.get(A.id), was = (Array.isArray(L) ? L : []).find(a => a?.id === A.id)?.kf || null, h = this.keys.get(A.id); f.kf = h ? sha('kf' + h) : null; if (was !== f.kf && f.tokens.length) { for (const t of f.tokens) this.tokens.delete(t); f.tokens = []; } if (was !== f.kf) save = 1;
+    }
+    if (save) this.save();
   }
   keep(a) { this.by.set(a.id, a); this.names.set(nameKey(a.name), a.id); for (const t of a.tokens) this.tokens.set(t, a.id); }
   save() { try { fs.mkdirSync(this.dir, { recursive: true }); fs.writeFileSync(this.file + '.new', JSON.stringify([...this.by.values()])); fs.renameSync(this.file + '.new', this.file); return true; } catch (e) { this.log('could not save accounts', e.message); return false; } }
@@ -30,11 +34,11 @@ export class Accounts {
     if (a) { if (a.name === name) return { ok: 1, acct: this.view(a) }; if (this.slow('rename', a.id, 12, 36e5)) return no('slow'); this.names.delete(nameKey(a.name)); a.name = name; a.changed = Date.now(); this.names.set(nameKey(name), a.id); this.save(); this.renamed?.(a); return { ok: 1, acct: this.view(a) }; }
     if (this.slow('new', ip, 30, 36e5)) return no('slow'); const b = { id: randomUUID(), name, role: 'player', tokens: [sha(q.token)], code: null, made: Date.now(), changed: 0 }; this.keep(b); this.save(); return { ok: 1, acct: this.view(b) };
   }
-  /** frog signs in with the key that only the server's owner can read */
+  /** an admin signs in with the key that only the server's owner can read. Which key it is decides which account opens; every key is compared, so the time taken tells nothing */
   admin(q, ip) {
-    if (typeof q.token !== 'string' || !TOKEN.test(q.token)) return no('bad'); if (!this.adminKey) return no('nokey'); if (this.slow('admin', ip, 5, 9e5) || this.slow('admin', '*', 60, 9e5)) return no('slow');
-    const got = Buffer.from(sha(String(q.key ?? '').trim().slice(0, 200)), 'hex'); if (!timingSafeEqual(got, Buffer.from(this.adminKey, 'hex'))) { this.log('admin key refused'); return no('key'); }
-    const f = this.by.get(ADMIN); this.move(q.token, f); this.log('frog signed in'); return { ok: 1, acct: this.view(f) };
+    if (typeof q.token !== 'string' || !TOKEN.test(q.token)) return no('bad'); if (!this.keys.size) return no('nokey'); if (this.slow('admin', ip, 5, 9e5) || this.slow('admin', '*', 60, 9e5)) return no('slow');
+    const got = Buffer.from(sha(String(q.key ?? '').trim().slice(0, 200)), 'hex'); let id = null; for (const [k, h] of this.keys) if (timingSafeEqual(got, Buffer.from(h, 'hex'))) id = k; if (!id) { this.log('admin key refused'); return no('key'); }
+    const f = this.by.get(id); this.move(q.token, f); this.log(f.name + ' signed in'); return { ok: 1, acct: this.view(f) };
   }
   /** this browser now belongs to that account. A username nobody can reach any more is given back */
   move(token, a) { const t = sha(token), was = this.by.get(this.tokens.get(t)); if (was === a) return; if (was) { was.tokens = was.tokens.filter(x => x !== t); if (!was.tokens.length && !was.code && was.role !== 'admin') { this.by.delete(was.id); this.names.delete(nameKey(was.name)); } this.changed?.(was, token); } a.tokens.push(t); if (a.tokens.length > 8) this.tokens.delete(a.tokens.shift()); this.tokens.set(t, a.id); this.save(); }

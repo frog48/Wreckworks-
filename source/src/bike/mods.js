@@ -1,8 +1,9 @@
 // The shop for one motorcycle, and what every part does to the way it rides. Same shape as a car's catalogue, so the garage, the shop, saved builds
 // and online play treat a bike like anything else.
 import { o, PAINTS } from '../catalog.js';
+import { catSlots } from '../cat.js';
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), RAD = Math.PI / 180, lerpT = (t, x) => { for (let i = 1; i < t.length; i++) if (x <= t[i][0]) { const [a, p] = t[i - 1], [b, q] = t[i]; return p + (q - p) * clamp((x - a) / (b - a), 0, 1); } return t.at(-1)[1]; };
-export const BIKECATS = [{ id: 'preset', name: 'Builds', view: 'full' }, { id: 'paint', name: 'Paint & graphics', view: 'full' }, { id: 'plastics', name: 'Plastics & seat', view: 'side' }, { id: 'protect', name: 'Protection', view: 'low' }, { id: 'controls', name: 'Controls', view: 'cockpit' }, { id: 'wheels', name: 'Tires & wheels', view: 'side' }, { id: 'susp', name: 'Suspension', view: 'fork' }, { id: 'brakes', name: 'Brakes', view: 'brake' }, { id: 'engine', name: 'Engine', view: 'motor' }, { id: 'intake', name: 'Intake & fuel', view: 'motorL' }, { id: 'exhaust', name: 'Exhaust', view: 'pipe' }, { id: 'drive', name: 'Clutch & gearbox', view: 'motorL' }];
+export const BIKECATS = [{ id: 'preset', name: 'Builds', view: 'full' }, { id: 'paint', name: 'Paint & graphics', view: 'full' }, { id: 'plastics', name: 'Plastics & seat', view: 'side' }, { id: 'protect', name: 'Protection', view: 'low' }, { id: 'controls', name: 'Controls', view: 'cockpit' }, { id: 'wheels', name: 'Tires & wheels', view: 'side' }, { id: 'susp', name: 'Suspension', view: 'fork' }, { id: 'brakes', name: 'Brakes', view: 'brake' }, { id: 'engine', name: 'Engine', view: 'motor' }, { id: 'intake', name: 'Intake & fuel', view: 'motorL' }, { id: 'exhaust', name: 'Exhaust', view: 'pipe' }, { id: 'drive', name: 'Clutch & gearbox', view: 'motorL' }, { id: 'kitty', name: 'Cat kit', view: 'full' }];
 const REPAINT = Object.entries(PAINTS).map(([id, [n, css]]) => o(id, n, '', { css: css || '#f9be18' }));
 
 /** D: the bike. X: names, limits and extra parts of its own */
@@ -13,7 +14,7 @@ export function shopOf(D) {
     { id: 'paint', cat: 'paint', name: 'Plastic color', kind: 'color', def: D.color, opts: [...REPAINT.filter(p => p.id === D.color), ...(X.factory ? [o(D.color, X.factory[0], '', { css: X.factory[1] })].filter(p => !PAINTS[D.color]) : []), ...REPAINT.filter(p => p.id !== D.color)] },
     S('finish', 'paint', 'Finish', [o('gloss', 'Gloss'), o('satin', 'Satin'), o('matte', 'Matte'), o('metallic', 'Metallic'), o('chrome', 'Chrome dip')]),
     S('graphics', 'paint', 'Graphics kit', ex('graphics', [o('stock', 'Factory'), o('black', 'Blackout, colored accents'), o('white', 'White with colored accents'), o('split', 'Two-tone split'), o('works', 'Works carbon', 'Carbon second panels'), o('stealth', 'Stealth'), o('retro', 'Heritage', 'Blue accents')])),
-    S('rimfin', 'paint', 'Rim color', [o('stock', 'Factory ' + n.rim), o('black', 'Black'), o('silver', 'Silver'), o('gold', 'Gold'), o('blue', 'Blue'), o('red', 'Red'), o('green', 'Green'), o('orange', 'Orange'), o('white', 'White')]),
+    S('rimfin', 'paint', 'Rim color', [o('stock', 'Factory ' + n.rim), o('black', 'Black'), o('silver', 'Silver'), o('gold', 'Gold'), o('blue', 'Blue'), o('red', 'Red'), o('green', 'Green'), o('orange', 'Orange'), o('white', 'White'), o('pink', 'Pink')]),
     // ---- plastics and seat
     S('ffend', 'plastics', 'Front fender', [o('stock', 'Stock'), o('vent', 'Vented', 'Lets air through to the radiators and sheds mud', { cool: 1.06, kg: -.1, shed: .1 }), o('high', 'High-clearance', 'Room for packed mud', { mudroom: .3, cd: .006 }), o('wide', 'Wide', 'Keeps roost off the radiators', { kg: .15, cd: .004, guard: .05 })], { view: 'front' }),
     S('fplate', 'plastics', 'Front plate', [o('stock', 'Number plate'), o('mini', 'Small plate', 'More air to the radiators', { cool: 1.04, cd: -.004, kg: -.1 }), o('light', 'Headlight mask', 'A working headlight for night rides', { kg: .9, lamp: 1, cd: .004 })], { view: 'front' }),
@@ -111,7 +112,7 @@ export function shopOf(D) {
     // ---- how the rider rides
     R('sens', 'controls', 'Steering response', 100, 60, 140, 5, '%', { view: 'cockpit' }), R('calm', 'controls', 'Self-righting help', 100, 40, 160, 5, '%', { view: 'cockpit' }),
   ];
-  return slots;
+  slots.push(...catSlots('bike')); return slots;
 }
 const pr = (id, name, note, set) => ({ id, name, note, set });
 const presets = D => [pr('stock', 'Stock', 'As it left the factory', {}),

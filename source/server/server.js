@@ -2,11 +2,12 @@
 import http from 'node:http'; import fs from 'node:fs'; import pathm from 'node:path'; import zlib from 'node:zlib'; import { randomInt, randomUUID } from 'node:crypto';
 import { WebSocketServer } from 'ws';
 import { BUILD } from '../src/net/build.js';
-import * as R from '../src/net/rules.js'; import { Room, EMPTY_MS } from './room.js'; import { Accounts, ASK } from './accounts.js';
+import * as R from '../src/net/rules.js'; import { Room, EMPTY_MS } from './room.js'; import { ADMINS } from '../src/net/names.js';
+import { Accounts, ASK } from './accounts.js';
 const PORT = +process.env.PORT || 8080, HERE = pathm.dirname(process.argv[1]), ONE = !fs.existsSync(pathm.join(HERE, 'public')), PUB = process.env.PUBLIC || (ONE ? HERE : pathm.join(HERE, 'public')), DATA = process.env.DATA || process.env.RAILWAY_VOLUME_MOUNT_PATH || pathm.join(HERE, 'data'), TEST = process.env.WW_TEST === '1', SAVE = pathm.join(DATA, 'servers.json'), MAX_ROOMS = 40, log = (...a) => console.log(new Date().toISOString().slice(11, 19), ...a);
 
 // ---------- usernames ----------
-const accounts = new Accounts(DATA, process.env.FROG_KEY, log);
+const accounts = new Accounts(DATA, Object.fromEntries(ADMINS.map(A => [A.id, process.env[A.env]])), log);
 /** somebody changed their name: everybody they are playing with sees it at once */
 accounts.renamed = a => { for (const r of rooms.values()) { if (r.ownerId === a.id) { r.ownerName = a.name; r.dirty = 1; } for (const p of r.players.values()) if (p.uid === a.id) r.rename(p, a.name); } };
 /** a browser that signed out of an account, or into another, cannot go on playing as the old one */
@@ -35,7 +36,7 @@ function restore(r, e) {
 const files = new Map(), TYPE = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png', '.webp': 'image/webp', '.ico': 'image/x-icon' }; function file(name) { if (ONE && !process.env.PUBLIC && !/^(index\.html|game\.js|physics\.json|c5\.json|supra\.json|thumbs\.webp)$/.test(name)) return null; const f = pathm.join(PUB, name); if (!f.startsWith(PUB)) return null; let s; try { s = fs.statSync(f); } catch { return null; } if (!s.isFile()) return null; let q = files.get(f); if (!q || q.m !== s.mtimeMs) { const b = fs.readFileSync(f); q = { m: s.mtimeMs, b, z: zlib.gzipSync(b, { level: 6 }), tag: `"${s.size.toString(36)}-${Math.round(s.mtimeMs).toString(36)}"` }; files.set(f, q); } return q; }
 const web = http.createServer((q, a) => {
   const u = new URL(q.url, 'http://x'), J = (o, c = 200) => { a.writeHead(c, { 'content-type': 'application/json', 'cache-control': 'no-store', 'access-control-allow-origin': '*' }); a.end(JSON.stringify(o)); };
-  if (u.pathname === '/health') return J({ ok: 1, servers: rooms.size, players: [...rooms.values()].reduce((n, r) => n + r.players.size, 0), up: Math.round(process.uptime()), mb: Math.round(process.memoryUsage().rss / 1e6) }); if (u.pathname === '/api/servers') return J(list());
+  if (u.pathname === '/health') return J({ ok: 1, admins: accounts.state, servers: rooms.size, players: [...rooms.values()].reduce((n, r) => n + r.players.size, 0), up: Math.round(process.uptime()), mb: Math.round(process.memoryUsage().rss / 1e6) }); if (u.pathname === '/api/servers') return J(list());
   if (u.pathname.startsWith('/api/me/')) { // usernames. Only the game's own page may ask
     const what = u.pathname.slice(8), o = q.headers.origin; if (q.method !== 'POST' || !ASK.includes(what) || !/^application\/json/.test(q.headers['content-type'] || '') || o && o.replace(/^https?:\/\//, '') !== q.headers.host) { a.writeHead(403); return a.end(); }
     let s = '', big = false; q.on('data', d => { if ((s += d).length > 2000) { big = true; q.destroy(); } }); q.on('end', () => { if (big) return; let m; try { m = JSON.parse(s); } catch {} if (!m || typeof m !== 'object') m = {}; let r; try { r = accounts[what](m, ipOf(q)); } catch (e) { log('account', what, e.message); r = { ok: 0, why: 'bad', text: 'That did not work. Try again.' }; } a.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' }); a.end(JSON.stringify(r)); }); return;

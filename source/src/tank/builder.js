@@ -1,4 +1,5 @@
 // Turns a build of the tank into bricks, wheels and colors. The four corner road wheels are the ones the rest of the game knows about; the others belong to the rig.
+import { wearCat } from '../cat.js';
 import * as THREE from 'three';
 import { buildTank, AXLES, WR, LINK, GAUGE } from './model.js';
 import { PAINT, CAMOS } from './spec.js';
@@ -16,7 +17,7 @@ export const tankBuilder = (Base, touching) => class TankBuilder extends Base {
   }
   assemble(c) {
     this.dress(c); const key = JSON.stringify(Object.entries(c).filter(([k]) => !/^(paint|finish|engine|cooling|trans|drive|brakes|susp|firefx|kickp|mgfx|mgsnd|terrain|trackhd|off|tracks)$/.test(k))); this.kept ||= new Map(); let B = this.kept.get(key); if (!B) { B = buildTank(c); this.named(B.P, 't' + this.kept.size); if (this.kept.size > 12) this.kept.clear(); this.kept.set(key, B); }
-    const list = B.P.map((p, i) => ({ ...p, i, subs: p.subs.map(s => ({ ...s, src: s })) })), bonds = touching(list).filter(([a, b]) => list[a].bk === list[b].bk); this.bridge(list, bonds);
+    const list = B.P.map((p, i) => ({ ...p, i, subs: p.subs.map(s => ({ ...s, src: s })) })), bonds = (wearCat(this, list, c, 'tank'), touching(list)).filter(([a, b]) => list[a].bk === list[b].bk); this.bridge(list, bonds);
     const b = this.D.body; Object.assign(b, { muzzle: B.muzzle, tw: B.tw, mg: B.mg, tcfg: { tracks: c.tracks, skirt: c.skirt } }); if (!this.rw) { this.rw = {}; for (const s of [-1, 1]) { const P = roadWheel(WR, s); this.named(P, 'rw' + s); this.rw[s] = P.map(p => ({ kind: 'rim', ...p.subs[0] })); } }
     const wheels = [[0, -1], [0, 1], [6, -1], [6, 1]].map(([i, s]) => ({ name: 'Road_Wheel', p: [AXLES[i], WR + LINK, s * GAUGE], parts: this.rw[s], tire: null })); return { materials: this.base.materials, dead: this.base.dead, pieces: list, bonds, wheels, body: b, glass: {}, open: true };
   }
