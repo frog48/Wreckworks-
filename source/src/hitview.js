@@ -1,0 +1,23 @@
+// The administrator's look at the hitboxes: outlines of everything solid near the player, drawn over the picture.
+import * as THREE from 'three';
+import { limbs } from './people.js';
+const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), E = [[0, 1], [1, 3], [3, 2], [2, 0], [4, 5], [5, 7], [7, 6], [6, 4], [0, 4], [1, 5], [2, 6], [3, 7]];
+const C = { city: [.25, .65, 1], prop: [1, .62, .12], me: [1, .95, .2], car: [1, .25, .2], mate: [1, .35, .9], person: [.45, 1, .45], piece: [.6, 1, 1], mover: [.7, .5, 1] };
+export class HitView {
+  constructor(o) { Object.assign(this, o); this.on = false; this.N = 60000; const g = new THREE.BufferGeometry(); this.P = new Float32Array(this.N * 3); this.K = new Float32Array(this.N * 3); g.setAttribute('position', new THREE.BufferAttribute(this.P, 3).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('color', new THREE.BufferAttribute(this.K, 3).setUsage(THREE.DynamicDrawUsage)); this.o = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ vertexColors: true, depthTest: false, transparent: true, opacity: .9, fog: false, toneMapped: false })); this.o.frustumCulled = false; this.o.renderOrder = 999; this.o.visible = false; this.scene.add(this.o); }
+  toggle(ok) { this.on = ok && !this.on; this.o.visible = this.on; this.t = 0; return this.on; }
+  line(a, b, c) { const n = this.n; if (n + 2 > this.N) return; this.P.set([a.x, a.y, a.z, b.x, b.y, b.z], n * 3); this.K.set(c, n * 3); this.K.set(c, n * 3 + 3); this.n += 2; }
+  box(p, q, h, c) { if (this.n + 24 > this.N) return; const L = []; for (let i = 0; i < 8; i++) { const v = V(i & 1 ? h[0] : -h[0], i & 2 ? h[1] : -h[1], i & 4 ? h[2] : -h[2]); if (q) v.applyQuaternion(q); L.push(v.add(p)); } for (const [a, b] of E) this.line(L[a], L[b], c); }
+  post(p, q, r, h, c) { const L = [0, 1, 2, 3, 4, 5].map(i => [Math.cos(i * 1.0472) * r, Math.sin(i * 1.0472) * r]), at = (i, y) => { const v = V(L[i][0], y, L[i][1]); if (q) v.applyQuaternion(q); return v.add(p); }; for (let i = 0; i < 6; i++) { const j = (i + 1) % 6; this.line(at(i, -h), at(j, -h), c); this.line(at(i, h), at(j, h), c); if (i % 2 === 0) this.line(at(i, -h), at(i, h), c); } }
+  collider(k, c) { if (!k.isValid() || !k.isEnabled()) return; const s = k.shape, t = k.translation(), r = k.rotation(), p = V(t.x, t.y, t.z), q = new THREE.Quaternion(r.x, r.y, r.z, r.w); if (s.halfExtents) this.box(p, q, [s.halfExtents.x, s.halfExtents.y, s.halfExtents.z], c); else if (s.radius) this.post(p, q, s.radius, s.halfHeight ?? s.radius, c); }
+  frame(dt) {
+    if (!this.on || (this.t -= dt) > 0) return; this.t = .05; this.n = 0; const at = this.at(), near = (x, z, d) => Math.hypot(x - at.x, z - at.z) < d, seen = new Set();
+    for (const k of this.mine()) this.collider(k, C.me); const T = this.traffic; for (const c of [...T.cars, ...T.parked.values()]) if (!c.gone && near(c.pos.x, c.pos.z, 70)) for (const [lo, hi] of T.blocks(c)) this.box(V(...lo.map((v, j) => (v + hi[j]) / 2)).applyQuaternion(c.quat).add(c.pos), c.quat, lo.map((v, j) => (hi[j] - v) / 2), C.car);
+    for (const p of this.peds.list) if (near(p.x, p.z, 45)) for (const m of limbs(p)) { const d = m.b.clone().sub(m.a), l = d.length() / 2; this.post(m.a.clone().add(m.b).multiplyScalar(.5), new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), d.normalize()), m.r, l, C.person); }
+    for (const r of [...this.race.cars, ...(this.online().on ? this.online().others.list : [])]) if (near(r.pos.x, r.pos.z, 90)) for (const h of r.hull) this.collider(h, r.net ? C.mate : C.car); for (const d of this.debris.list) if (d.body && near(d.body.translation().x, d.body.translation().z, 40)) for (const k of d.colliders) this.collider(k, C.piece);
+    for (const s of T.signals.S) if (near(s.x, s.z, 45)) for (const k of s.col || []) this.collider(k, C.city);
+    for (const l of this.city.loose) if (l.body) this.collider(l.col, C.piece); for (const m of this.movers()?.L || []) if (m.B) for (let i = 0; i < m.B.numColliders(); i++) this.collider(m.B.collider(i), C.mover);
+    const S = 60, i0 = Math.floor(at.x / S), j0 = Math.floor(at.z / S); for (let R = 0; R < 2; R++) for (let i = -R; i <= R; i++) for (let j = -R; j <= R; j++) for (const o of this.city.cells.get((i0 + i) + ',' + (j0 + j)) || []) { if (seen.has(o) || o.dead) continue; seen.add(o); if (Math.hypot(o.x - at.x, o.z - at.z) - Math.hypot(o.a, o.c || 0) > 38 || o.y - o.b > at.y + 30) continue; const p = V(o.x, o.y, o.z), c = o.soft ? C.prop : C.city; if (o.t === 2) this.post(p, null, o.a, o.b, c); else if (o.t === 3) this.post(p, null, o.a, o.a * .6, c); else this.box(p, o.q, [o.a, o.b, o.c], c); }
+    const g = this.o.geometry; g.setDrawRange(0, this.n); g.attributes.position.needsUpdate = g.attributes.color.needsUpdate = true;
+  }
+}

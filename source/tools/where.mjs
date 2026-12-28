@@ -1,0 +1,1 @@
+import { plan } from './lib.mjs'; const P = plan(); console.log(JSON.stringify(P.garages)); for (const t of ['SOUTH MARKET HALL','CALUMET DEPOT','ST. BRENDAN|ALL WELCOME']) console.log(t, P.signs.filter(s => s.text === t).map(s => [s.x | 0, s.z | 0]).slice(0, 4).join(' ')); console.log(P.vents.filter(v => v[3] > 1).map(v => [v[0] | 0, v[2] | 0]).slice(0, 8).join(' '));

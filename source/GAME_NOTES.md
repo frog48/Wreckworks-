@@ -1,0 +1,87 @@
+# Wreckworks: game notes
+Read this first, then open only the files you need. Updated at the end of Phase 5 (2026-12-27).
+
+## How to run
+- Build: `sh /home/claude/w/b.sh` (esbuild bundles `src/main.js`, `bundle.py` makes one HTML file, then the server is built into `/home/claude/online`).
+- Play locally: `node /home/claude/online/server.js` (PORT, DATA, FROG_KEY as environment variables).
+- Server tests: `node server/test.mjs` (tests the BUILT server, so build first).
+- Map checks without a browser: `node tools/roads.mjs` (solids standing in lanes), `node tools/see.mjs 0|1` (what is seen against what is solid).
+- Phase 4 pictures and tests: `w/p4_shot.py` (HI, W0, CAR, PRE variables).
+- Browser tests: `sh /tmp/go.sh`, then `python3 /home/claude/w/mpq.py 280 < file.pyq`; Phase 1 tests are `w/p1_*.pyq`, helper `w/soak.js`; Phase 2 `w/p2_*.pyq` (p2_done = four vehicles on one building, p2_soak = random destruction, tw1-tw3 = two players and a late joiner). Rules alone: `node tools/ruin.test.mjs`, `node tools/domino.test.mjs`.
+- Map checks added in Phase 3: `tools/connect.mjs` (roads hang together, area), `tools/rails.mjs` (lines: spans, collisions, round trip), `tools/float.mjs` (pieces and signs with nothing under them), `tools/count.mjs` (size of the map).
+- Map changed? Run `node tools/table.mjs` again (building table `net/citytab.js`).
+- Publish: `sh w/ship.sh NAME "message"`, redeploy on Railway (latest commit), publish the page. Only when the owner says so.
+
+## File map (game/src)
+- `main.js` starts everything: physics step, impacts, input, camera, vehicle switching, `window.game` for tests.
+- City: `cityplan.js` + `infra.js` + `streets.js` lay it out; `city.js` draws it, holds props and streams solids; `tidy.js` checks placement; `signals.js`, `boats.js`, `tours.js`.
+- **South Side and Phase 3:** `southside.js` streets, block map (one letter per block) and curved towers; `upper.js` two-level river road; `railnet.js` Loop + South Side line (path, columns, stations, timetable, `Train`); `lakeshore.js` park, beach, pier, harbor; `drawplan.js` + `drawbridge.js` opening bridges at z 1140 and 1340; `details.js` drive-up garage, market hall, depot, church, back stairs, steam, carts; `chunks.js` near / simple-far versions and freeing graphics memory.
+- World size: `wild.js` WD (land) and TOWN (city box). z grows south. South streets x -800..600, z 1990..3430.
+- **Hitboxes:** `solids.js` one list of every city solid (built from what is drawn) and long-range rays; `hitbox.js` vehicle shapes measured from the remaining bricks; `movers.js` trains, boats, big wheel; `hitview.js` admin view; `layers.js` collision groups.
+- Vehicles: `car.js` (bricks, bonds, damage), `vehicle.js` (driving), `traffic.js` + `npccar.js`, `race.js`, `bike/`, `tank/`, `plane/`, `hero/`; `parts.js`, `catalog.js`, `shop.js`, `garage.js`.
+- Weapons: `gun.js` (`cast` is the one ray for all bullets), `tank/fight.js`, `plane/arms.js`. Pieces: `debris.js`.
+- **Destruction:** `net/ruin.js` rules (materials, hits, loads, collapse; same file on the server), `net/strength.js` one break table in kJ, `net/citytab.js` every building as bays and floors, `ruin/index.js` what players see (holes, falls, chunks, rubble, dust, fire), `ruin/shape.js` cuts the real building into pieces, `ruin/loose.js` everything that is not a building (props, trees, poles, track, trains, bridges, pumps, barriers).
+- People: `people.js` (bodies, ragdoll, `limbs` hitboxes), `peds.js` (behaviour, being hit). Weather and light: `env.js`, `weatherfx.js`.
+- **Phase 4:** `night.js` power map (texture `U.uPow`: red buildings, green street lamps), blackouts, room occupancy by hour, rooftop lamps, moving lights (`flash`, `glows`); room lights are in the facade shader in `city.js`; neon in `citytex.js` (`neon`) picked in `city.signage`. `rescuers.js` reports of trouble, police / fire / ambulance, crews, siren. Street vehicles `fleetspec.js` (police, ambulance, fire, garbage, moto), `hourK` in `traffic.js` sets how busy each hour is.
+- **Phase 5:** `net/harm.js` is the one injury system for people, traffic drivers and players (`foot` struck on foot, `seat` in a vehicle, `tick` bleeding, `state`, `heal`, `words`, `pack` for the network). `blood.js` all marks, drops and pools (`ground`, `spray`, `gush`, `onto` a vehicle, `cabin`, `hood`, `wheel` tracks, `shoe` prints, `wash`); limits 460 marks (phone 130), oldest fade first. `wounds.js` the player: health box, screen edges, med kits (key 1), hospitals, respawn. `peds.js`: `wound`, `fling`, `struck`, `blown`, `ail` (crawl, call for help, bleed out), `onCar`; bodies max 30 (phone 9). Main.js: `refMe` / `refNpc` / `refMate` say what blood can stick to. Online message `harm` (server/room.js checks it, 9 whole numbers). Setting `gore` 0 Off, 1 Low (default), 2 Full, only changes what that player sees.
+- Keep the gore stylised: limbs come away cleanly, no realistic insides; green cross, not the Red Cross emblem.
+- **Phase 6:** `net/service.js` shared numbers and rules (tank sizes, burn, repair time, cooldowns, `GUNNED`); `stations.js` builds gas stations, repair shops and washes and fills `P.services` (12 / 14 / 13; the server gets them through `tools/table.mjs`); `services.js` (`game.care`) everything the player does there: gauge, pump, bay, wash, tow truck, gas can, hangar, dirt, leaks, saved gas and damage (`wreckworks.lot.1`); `riding.js` (`game.rides`) ride requests, seats, figures; `server/service.js` checks gas, repairs, cooldowns, seats and gunners. `main.js` `board` / `follow` / `alight`: a passenger's own car becomes a copy of the driver's (`state.ghost`).
+- Setting `real` = Realistic Driving (single player: settings; online: owner or admin, enforced by the server). All repairs go through `repair()`, which refuses while it is on.
+- Vehicle names are sent only to players within 850 m (needed to draw them), the owner and the admin; the list never shows them to regular players.
+- **Guns and armor (after Phase 6):** `net/rules.js` `GUNS` (lmg, m2 = standard, hmg, mini, gl), `ARMOR` (none, light, heavy = **Medium**, max = Heavy; the id `heavy` is old saves' medium armor) and `hitPower(gun, armor, hits)`; the server puts the damage (`w`) in each `shot` message. `gunkinds.js` gun shapes, `gun.js` firing, grenades (`lob`, `pop`), `hero/armor.js` plates by level, `car.js` `tired` / `wearAt` wear per plate. `hero/shell.js` camper shell: surfaces, glass, gear, armor, lamp; the ring moves to `body.turretCap` when `bedacc` is `cap`.
+- `net/build.js` is written by `bundle.py`: page and server must carry the same stamp, otherwise the page reloads itself and rejoins (`online.renew`, `comeBack`). Always publish page and server together.
+- Online: `online/index.js`, `online/others.js`, `online/link.js`; shared rules in `net/`; server in `server/room.js`, `server/server.js`.
+
+## Systems to reuse (do not write a second one)
+- City solid: `{t,x,y,z,a,b,c,q,wall,soft,prop,tree}` in `city.cells` (60 m squares). Break one with `city.gone(o)`, restore with `city.gone(o,false)`.
+- Props: table `KIT` in `city.js` (mass, reach, height); shapes in `SHAPE` in `solids.js`; `city.fell`, `city.raise`.
+- Vehicle hit: `applyImpact` (player), `traffic.impact` (city cars), `race.hit` / `race.hurt` (racers, other players). Call `syncShell` / `outline` after bricks come off.
+- Damage something: `ruin.blast(point, kind, kJ, direction)`; vehicles against walls: `ruin.ram`; against things: `ruin.loose.strike`. No custom code per object.
+- Shared wreckage: buildings: client asks with `ruin`, the server checks it (`room.damage`), decides and tells all; other things: `fell` / `rose`. Late joiners get both. Repair timer = owner setting `mend` (automatic servers 10 min). `rebuild` = admin only.
+
+- Clocked things (trains, drawbridges): read `city.now()`, never local time. `plan.railAt(x,z)` gives line and distance; `plan.el` is only the old Wabash line, the others are `plan.rails`.
+- Something bad happened: `rescuers.report(kind, x, z, weight)` (shots, crash, hurt, boom, drop, fall). It scares people (`peds.scare`) and drivers (`traffic.scare`) and sends help.
+- Light from something that burns or flashes: `city.night.flash(p, [r,g,b], radius, seconds)`; fires and sirens light the street by themselves (4 strongest near the viewer). No new three.js lights.
+- Power: a `pole` or `xfmr` prop that falls blacks out its block, also online, because fallen props are shared.
+- Way to a place for a computer driver: `traffic.net.field(x, z)`.
+- `P.lean = 1` while drawing blocks uses the lighter brick details.
+
+## Rules that must hold
+- "frog" is the reserved admin, checked on the server. F-16, tank and special parts are admin only.
+- Every control works without arrow keys. Planes: Shift / Ctrl or Z power, WASD fly. Ctrl+W asks before closing. 1 med kit, 2 and 3 choices in the box (pump, shop, tow), 4 / 5 accept / decline a ride, B get out, O guns.
+- Yellow C5 is the master car. Players need only the link. Graphics presets (Low, Medium, High, Ultra = `LOOKS` in `settings.js`) never change hitboxes or damage.
+- Admin key 0 shows hitboxes.
+
+## Shared traffic and people (Realism Update part 1)
+- `server/life.js` runs lane traffic, walkers, posts and police/ambulance/fire around the players, 10 times a second. `net/roads.js` (network + drivers) and `net/mix.js` (which cars where, seeded dice `same(seed, fn)`) are used by it and by the solo game. `server/streettab.js` is the city for it: rerun `tools/streets.mjs` whenever the plan changes (also `tools/table.mjs`).
+- `net/lifeproto.js`: binary messages. Both sides guess on from the last word (`guess`, `step`); the server only sends what differs. Cars: id under 16384 traffic, from 16384 parked place number.
+- `online/life.js` (`traffic.share`): shows them, leads bodies for collisions, claims hits (`nh` car, `ph` person, `pr` thrown out, `nr`/`pl` at rest). First claim wins; everybody replays the blow with its seed, so the same bricks fall. The hitter's game moves the wreck until it rests.
+- Riding: `riding.js` SAY messages (Z, 1-8), lean out (Q), marker on the map goes to the driver, `wheel`: the first rider takes over when the driver leaves (`state.loan`).
+- `node server/load.mjs` measures 1, 5 and 20 players: CPU 5 / 11 / 31 % of a core, memory 158 / 173 / 200 MB, 3 / 22 / 151 KB/s in all.
+
+## REALISM UPDATE (full text: REALISM_UPDATE.txt) - do in order, publish after every part, go on without asking
+- [x] 1 Everyone sees the same world, riding with others
+- [ ] 2 Speed (hidden things not drawn, detail levels, smaller page)
+- [ ] 3 One seamless city
+- [ ] 4 Clouds, sky, flying
+- [ ] 5 Buildings that crumble
+- [ ] 6 Realistic driving and weight
+- [ ] 7 Graphics
+- [ ] 8 Paint shades
+- [ ] 9 Keeli admin account (key only in Railway, KEELI_KEY)
+- [ ] 10 Extras and modes
+- [ ] 11 More realism (walking first)
+- [x] Source files saved in the repo (`source/`, by w/source.sh, which stops if it finds a key)
+
+## Known limits
+- Loose chunks and crumbs differ a little between players; cars, people, crashes, holes, falls and rubble are the same. Online the traffic and people sliders do nothing: the server decides how many there are.
+- The two halves of a drawbridge do not break. People waiting on a platform stay where they are if it is knocked down.
+- Bushes, moored boats, the pier, the wheel and the terminal's parked display aircraft do not break yet. Furniture inside rooms goes with its bay.
+- There is no walking mode and no chat in the game. Walking was tested with a person-sized probe.
+- Leaves and small twigs, pebbles and paving have no hitbox on purpose.
+- Rides are for ground vehicles; planes and dirt bikes say Not available. Other players do not see your bay door or the wash brushes move. The last working gas station and repair shop cannot be broken.
+- Frame rate on a real laptop or phone has not been measured here (no graphics card).
+
+## Phases
+- [x] 1 Bugs and hitboxes   - [x] 2 Destruction   - [x] 3 Bigger city   - [x] 4 Graphics, night, streets
+- [x] 5 Injuries   - [x] 6 Realistic driving, shops, rides   - [ ] 7 Extras and final check

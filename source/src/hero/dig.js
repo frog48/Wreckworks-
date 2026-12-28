@@ -1,0 +1,82 @@
+// Dig Rig: the parts that turn a truck into a mud machine. Sizes, limits and the ready-made build are worked out for each truck from its own body.
+import { o } from '../catalog.js';
+import { X_, steelF, steelR } from './roster.js';
+const IN = .0254;
+
+// lift in inches that suits each frame, the tallest tire its body can be cut for, and what the ready-made build carries
+export const TABLE = {
+  light92:  { lift: [4, 6, 8, 10, 12], tire: 54, conv: 'std', rig: { susp: 'lift10', wall: 's44', fcut: 'cut2', tire: 'bog', width: 'm18', rimw: 'hd12', wheel: 'hdsteel', wsize: '18', rimfin: 'black', bedacc: 'digcage', front: 'brush', final: '5.86' } },
+  light04:  { lift: [4, 6, 8, 10, 12], tire: 49, conv: 'std', rig: { susp: 'lift10', wall: 's44', fcut: 'cut2', tire: 'swamp', width: 'm18', rimw: 'hd12', wheel: 'bead32', wsize: '17', rimfin: 'graphite', bedacc: 'digcage', front: 'brush', final: '5.86', boost: 'ported', psi: 12, air: 0 } },
+  raptor:   { lift: [4, 6, 8, 10, 12], tire: 54, rig: { susp: 'lift10', wall: 's49', fcut: 'cut2', tire: 'comp', width: 'm18', rimw: 'hd12', wheel: 'bead32', wsize: '19', rimfin: 'black', bedacc: 'digcage', front: 'brush', final: '6.17', headers: 0, air: 0 } },
+  srt10:    { lift: [4, 6, 8, 10, 12], tire: 54, conv: 'std', rig: { susp: 'lift12', wall: 's46', fcut: 'cut2', tire: 'tract', width: 'm20', rimw: 'hd14', wheel: 'crawler', wsize: '16', rimfin: 'graphite', bedacc: 'digcage', front: 'brush', final: '5.86' } },
+  silverado: { lift: [4, 6, 8, 10, 12], tire: 54, rig: { susp: 'lift10', wall: 's44', fcut: 'cut2', tire: 'swamp', width: 'm18', rimw: 'hd12', wheel: 'hdsteel', wsize: '18', rimfin: 'white', bedacc: 'digcage', front: 'brush', final: '5.86' } },
+  tacoma:   { lift: [4, 6, 8, 10], tire: 46, rig: { susp: 'digtr', wall: 's40', fcut: 'cut2', tire: 'xmt', width: 'm16', rimw: 'hd10', wheel: 'crawler', wsize: '18', rimfin: 'bronze', bedacc: 'digcage', front: 'brush', final: '5.86' } },
+  jeep:     { lift: [4, 6, 8, 10], tire: 44, rig: { susp: 'digtr', wall: 's40', fcut: 'cut1', tire: 'swamp', width: 'm16', rimw: 'hd10', wheel: 'bead32', wsize: '18', rimfin: 'black', front: 'brush', final: '5.86', jdoor: 'half', top: 'bikini', spare: 'none', rollbar: 'cage', flares: 0 } },
+  tahoe:    { lift: [4, 6, 8, 10, 12], tire: 49, rig: { susp: 'lift10', wall: 's42', fcut: 'cut2', tire: 'deep', width: 'm18', rimw: 'hd12', wheel: 'bead32', wsize: '17', rimfin: 'graphite', front: 'brush', roofacc: 'expo', final: '5.86' } },
+  x5:       { lift: [4, 6], tire: 38, conv: 'box', rig: { susp: 'lift6', wall: 's35', fcut: 'cut2', tire: 'xmt', width: 'm14', rimw: 'hd10', wheel: 'crawler', wsize: '15', rimfin: 'graphite', front: 'stubby', roofacc: 'basket', final: '5.13' } },
+  g500:     { lift: [4, 6, 8, 10], tire: 46, rig: { susp: 'lift8', wall: 's40', fcut: 'cut2', tire: 'comp', width: 'm16', rimw: 'hd12', wheel: 'hdsteel', wsize: '18', rimfin: 'black', front: 'brush', roofacc: 'expo', gguard: 'black', final: '6.72' } },
+  ssilv:    { lift: [4, 6, 8, 10, 12], tire: 54, conv: 'box', rig: { susp: 'lift10', wall: 's42', fcut: 'cut2', tire: 'bog', width: 'm18', rimw: 'hd12', wheel: 'crawler', wsize: '16', rimfin: 'red', bedacc: 'digcage', front: 'brush', final: '5.86' } },
+};
+export const isDig = id => !!TABLE[id];
+
+/** tires for one job: mud. mud = how the tread bites and clears, soup = extra (or less) when the ground is nearly liquid, float = how well it stays on top */
+const TIRES = [
+  o('xmt', 'Extreme mud-terrain', 'Big staggered blocks. Still drives home', { mu: .80, peak: 1.24, fall: .84, smoke: .8, wear: 1.1, look: 'xmt', dirt: 1.45, snow: 1.3, mud: 1.85, wet: .90, cd: .014, kg: 18 }),
+  o('deep', 'Deep-lug mud', 'Tall square lugs with wide gaps', { mu: .77, peak: 1.26, fall: .84, smoke: .8, wear: 1.2, look: 'deep', dirt: 1.42, snow: 1.25, mud: 1.98, wet: .86, cd: .016, kg: 22 }),
+  o('swamp', 'Swamper', 'Three stages of tread: each clears the next', { mu: .74, peak: 1.28, fall: .84, smoke: .8, wear: 1.3, look: 'swamp', dirt: 1.38, snow: 1.2, mud: 2.12, wet: .84, cd: .018, kg: 28 }),
+  o('bog', 'Bogger', 'Full-width paddle lugs. Digs down hard', { mu: .69, peak: 1.30, fall: .82, smoke: .8, wear: 1.5, look: 'bog', dirt: 1.30, snow: 1.1, mud: 2.35, soup: 1.08, wet: .80, cd: .020, kg: 34 }),
+  o('comp', 'Tall competition mud', 'Narrow, very deep cut tread for finding the bottom', { mu: .63, peak: 1.32, fall: .82, smoke: .8, wear: 1.8, look: 'comp', dirt: 1.25, snow: 1.1, mud: 2.55, float: .92, wet: .76, cd: .022, kg: 30 }),
+  o('flot', 'Wide flotation', 'Low pressure under a broad face. Stays on top', { mu: .78, peak: 1.26, fall: .86, smoke: .8, wear: 1.0, look: 'flot', dirt: 1.38, snow: 1.35, mud: 1.60, float: 1.40, wet: .88, cd: .022, kg: 26 }),
+  o('tract', 'Tractor tread', 'Long chevron bars', { mu: .60, peak: 1.34, fall: .84, smoke: .7, wear: 1.7, look: 'tract', dirt: 1.35, snow: 1.2, mud: 2.40, wet: .74, cd: .024, kg: 44 }),
+  o('paddle', 'Paddle', 'Scoops for soup. Poor on anything hard', { mu: .50, peak: 1.36, fall: .80, smoke: .7, wear: 2.2, look: 'paddle', dirt: .95, snow: 1.2, mud: 1.95, soup: 1.55, float: 1.1, wet: .66, cd: .020, kg: 20 }),
+];
+export const MUDTIRE = q => /^(at|mt|allterrain|winter|xmt|deep|swamp|bog|comp|flot|tract|paddle)$/.test(q.id);
+
+const WHEELS = [
+  o('hdsteel', 'Heavy-duty steel', 'Thick welded center, eight round windows', { kg: 22, wi: 1.2 }), o('bead32', 'Competition beadlock', '32 bolts in a reinforced ring: runs at 6 psi', { kg: 16, wi: 1.18, mudg: 1.08 }), o('crawler', 'Reinforced off-road rim', 'Six boxed spokes and a guarded lip', { kg: 12, wi: 1.12, mudg: 1.03 })];
+
+export function digSlots(id, S, K, L, hw0) {
+  const T = TABLE[id]; if (!T) return null; const R0 = S.R / IN * 2, get = i => L.find(s => s.id === i), more = (i, l) => { const s = get(i); if (s) s.opts = [...s.opts, ...l.filter(q => !s.opts.some(x => x.id === q.id)).map(q => ({ ...q }))]; }, add = s => { if (!get(s.id)) L.push({ ...s, opts: s.opts.map(q => ({ ...q })) }); else more(s.id, s.opts); }, slot = (i, cat, name, opts, x = {}) => add({ id: i, cat, name, opts, ...x }), leaf = S.sr === 'leaf', uni = !S.ladder;
+  // ---- lifts: the frame brackets, arms, knuckles, blocks and shafts all change with the height (see mech.js)
+  const word = { 4: 'Room for much bigger tires', 6: 'Dropped arm brackets', 8: `Dropped crossmember, tall knuckles${leaf ? ', long rear blocks' : ''}`, 10: 'Dropped crossmember, traction bars, longer shafts', 12: 'As tall as this frame will take. Easy to roll over' };
+  const have = new Set(get('susp').opts.map(q => q.id)), lifts = []; for (const n of T.lift) { const d = n * IN; if (have.has('lift' + n)) continue; lifts.push(o('lift' + n, `${n} inch lift`, word[n], { k: 1.1 + n * .032, d: 1.25 + n * .07, drop: -d, L: d, long: n > 6 ? 1.35 : 1, up: n > 6 ? .20 : .16, kg: 14 + n * 7, sty: n > 6 ? 'digl' : 'lift' + n })); }
+  const nT = T.lift.includes(8) ? 8 : 6; lifts.push(o('digtr', `Long-travel mud kit, ${nT} inch`, 'Extended arms, twin reservoir shocks, height and damping adjustable', { k: 1.2, d: 2.1, drop: -nT * IN, L: nT * IN, long: 1.9, up: .22, adj: 1, lo: -60, hi: 60, track: .03, kg: 64, sty: 'digtr' }));
+  more('susp', lifts);
+  // ---- tires. Whether one fits is worked out from its size, the lift and how far the fenders are cut
+  const sizes = [35, 38, 40, 42, 44, 46, 49, 54].filter(n => n <= T.tire && n > R0 + 3.5 && !(n === 35 && get('wall').opts.some(q => q.id === 't35'))); more('wall', sizes.map(n => { const dR = (n * IN - S.R * 2) / 2; return o('s' + n, `${n} inch`, '', { dR, side: Math.min(1.85, 1.25 + dR * 2.6), big: 1, kg: Math.round((n - R0) * 8.5), wi: Math.min(3, (n / R0) ** 2.6) }); })); more('tire', TIRES); more('wheel', WHEELS);
+  const mm = v => Math.round((hw0 + v) * 2000 / 5) * 5, wide = (i, n) => { const w = Math.max(.012, n * IN / 2 - hw0); return o(i, `${n} inches wide`, `${mm(w)} mm. Needs tall off-road tires`, { wide: w, gmu: 1.02, cd: .012 + n * .0008, kg: Math.round((n - 10) * 7), mudw: 1 }); }; more('width', [wide('m14', 14.5), wide('m16', 16.5), wide('m18', 18.5), wide('m20', 20.5)]); { const rim = (i, n) => o(i, `${n} inch`, 'Holds a wide mud tire', { rim: n * IN / 2 / .92 - hw0, kg: Math.round((n - 8) * 4) }); more('rimw', [rim('hd10', 12), rim('hd12', 14), rim('hd14', 16)]); }
+  slot('fcut', 'body', 'Fender trimming', [o('none', 'Uncut'), o('cut1', 'Trimmed', '50 mm off the arches', { cut: .05, kg: -3 }), o('cut2', 'Cut back', '100 mm, with a rolled edge', { cut: .10, kg: -6 }), o('cut3', 'Cut to the doors', '155 mm. Nothing left to rub', { cut: .155, kg: -9 })], { view: 'stance' });
+  // ---- driveline
+  if (T.conv) slot('conv4', 'drive', 'Four-wheel drive', T.conv === 'std' ? [o('none', 'Rear-wheel drive', 'As built'), o('std', '4WD conversion', 'Transfer case, front axle and shafts. Press X for 2H, 4H and 4L', { awd: 1, four: 1, kg: 118 })] : [o('none', 'Factory all-wheel drive', 'No low range'), o('box', 'Two-speed transfer case', 'Adds a center lock and low range. Press X', { four: 2, kg: 34 })], { view: 'gearbox' });
+  add(X_.tcase); more('tcase', [o('mud', 'Twin-stick mud case', 'Chain drive wide enough for giant tires, 3.8:1 low', { crawl: 1.4, tq4: 2.0, kg: 18, mat: [['^Transfer_Case:', 'BlueAno']] })]); if (id !== 'g500') add(X_.flock); { const d = get('diff'); more('diff', [o('elock', 'Selectable electric locker', 'Locks both rear wheels together. J switches it', { lock: [3200, 1.0, 260], kg: 5, crawlock: 1, mat: [['^(Differential:(cover|fin)|Suspension_R.:diff_cover)', 'BlueAno']] }), o('airl', 'Selectable air locker', 'With its own compressor. J switches it', { lock: [5200, 1.0, 280], kg: 9, crawlock: 1, mat: [['^(Differential:(cover|fin)|Suspension_R.:diff_cover)', 'RedAno']] })]); void d; }
+  { const f = get('final'); if (f) { const top = Math.max(...f.opts.map(q => +q.id)); more('final', ['5.13', '5.38', '5.86', '6.17', '6.72'].filter(v => +v > top + .1).map(v => o(v, v, 'For giant tires'))); } const t = get('trans'), s = t.opts[0]; more('trans', [o('hdmud', 'Heavy-duty mud automatic', 'Deep first gear, billet clutches, held shifts', { gears: [3.45, 2.02, 1.35, 1, .72], shift: .16, look: 'auto', eff: .87, soft: 1, big: 1, kg: 32, mat: [['^Transmission:(gearbox|fluid_pan)', 'Graphite']] })]); void s; }
+  slot('axleh', 'drive', 'Axles', [o('stock', 'Factory axles'), o('hdax', 'Reinforced axles and shafts', 'Chromoly, 30 mm wider each side', { kg: 46, track: .030, mat: [['^Suspension_..:(axle|axle_flange|diff_housing)', 'SatinBlack'], ['^Axle_Shafts:halfshaft', 'RedAno']] }), o('ton', 'One-ton axles', 'Wider still. Steadier with a tall lift', { kg: 120, track: .055, mat: [['^Suspension_..:(axle|axle_flange|diff_housing)', 'SatinBlack'], ['^Axle_Shafts:halfshaft', 'Gold'], ['^Suspension_..:hub', 'Gold']] })], { view: 'diff' });
+  slot('tcool', 'cooling', 'Transmission cooler', [o('none', 'Factory lines'), o('stack', 'Stacked-plate cooler', 'Ahead of the radiator', { cool: 1.10, kg: 3 }), o('fan', 'Remote cooler with fan', 'Up high, out of the mud', { cool: 1.18, kg: 6 })], { view: 'front' });
+  more('tune', [o('mudtq', 'Low-rpm torque map', 'Pulls from idle. Gives up some at the top', { low: .15, mid: .06, top: -.07, psi: Math.max(K.psi[0], 14), cool: 1.05 })]);
+  // ---- suspension extras
+  slot('links', 'susp', 'Arms, links & brackets', [o('stock', 'As the lift comes'), o('reinf', 'Reinforced links', 'Boxed, with gusseted brackets', { stiff: .25, kg: 16 }), o('ext', 'Extended arms', 'Reinforced and longer: more travel, wider track', { stiff: .15, kg: 20, track: .025, ltr: 1.12 })], { view: 'well' }); slot('sbar', 'susp', 'Sway bar links', [o('stock', 'Fixed'), o('disc', 'Quick disconnects', 'Lets the axles twist off road', { artic: 1.5, mat: [['^Sway_Bars:', 'Gold']] }), o('elecd', 'Electric disconnect', 'Opens itself at low speed', { artic: 1.7, kg: 3, mat: [['^Sway_Bars:', 'RedAno']] })], { view: 'steer' }); more('bump', [o('ext', 'Extended hydraulic stops', 'Catch a heavy truck gently', { bs: .8, kg: 4 })]);
+  // ---- protection, lights, recovery
+  if (!get('front').opts.some(q => q.id === 'steel')) { more('front', steelF); more('rear', steelR); } more('front', [o('brush', 'Mud bumper with brush guard', 'Plate steel, full grille and lamp guard, rings', { kg: 62, cd: .028 })]);
+  if (get('flares') && id !== 'jeep') more('flares', [o('over', 'Mud overfenders', 'Rubber, 95 mm wider', { track: .030, cd: .03, kg: 10 })]); if (get('skirts')) more('skirts', [o('slider', 'Rock sliders', 'Steel tubes tied to the frame', { kg: 26 })]); if (get('mirrors')) more('mirrors', [o('trail', 'Trail mirrors', 'Small and round on tube arms', { kg: -2, cd: -.004 })]);
+  for (const k of ['winch', 'snorkel', 'lbar', 'skid', 'recover', 'hitch', 'flaps']) add(X_[k]); get('winch').name = 'Front winch'; more('winch', [o('w18', '18,000 lb winch', 'Steel gears. Slow, very strong', { kg: 58, pull: 80000 })]); more('flaps', [o('mud', 'Wide rubber flaps', 'Hung low behind big tires', { kg: 7, cd: .010 })]); more('skid', [o('hd', 'Full set, heavy plate', 'Nothing hangs below it', { kg: 62, guard: .92 })]);
+  slot('winchr', 'body', 'Rear winch', [o('none', 'None'), o('w8', '8,000 lb winch', 'Pulls you back out. G uses it when the anchor is behind', { kg: 32, pullR: 35000 }), o('w12', '12,000 lb winch', 'Synthetic rope', { kg: 36, pullR: 53000 })], { view: 'rear' });
+  more('recover', [o('strap', 'Recovery straps and shackles', 'The winch reaches 35 ft farther', { kg: 7, reach: 11 }), o('digall', 'Everything', 'Boards, jack, straps and shackles', { kg: 28, free: .14, reach: 11 })]); slot('dguard', 'susp', 'Differential guards', [o('none', 'None'), o('steel', 'Steel guards', 'Under the pumpkins', { kg: 12, guard2: .06 }), o('red', 'Steel guards, red', '', { kg: 12, guard2: .06 })], { view: 'diff' });
+  if (S.bed) { slot('bedacc', 'body', 'Bed', [o('none', 'Open bed'), o('digcage', 'Mud bed cage', 'Tied to the frame, with a spare and four lamps', { kg: 74, cd: .035 })]); slot('bedre', 'body', 'Bed structure', [o('none', 'Factory bed'), o('reinf', 'Reinforced bed', 'Tread plate, ribs and corner posts', { kg: 46 })], { view: 'high' }); }
+  void uni; const base = { tune: 'mudtq', trans: 'hdmud', diff: 'airl', flock: 'lock', tcase: 'mud', conv4: T.conv === 'std' ? 'std' : 'box', axleh: 'ton', offF: 30, offR: 30, bars: 'sport', links: 'reinf', bump: 'ext', sbar: 'disc', rear: 'steelr', skid: 'hd', dguard: 'steel', skirts: 'slider', flares: 'over', snorkel: 'snork', winch: 'w18', winchr: 'w12', recover: 'digall', tow: 'red', lbar: 'full', flaps: 'mud', bedre: 'reinf', liner: 'spray', mirrors: 'trail', exhaust: 'sport', headers: 'long', air: 'cai', cooling: 'race', oilc: 'two', tcool: 'fan', clutch: 'twin', wsize: '18' };
+  const set = { ...base, ...T.rig }; for (const k in set) if (set[k] === 0) delete set[k];
+  return ['digrig', 'DIG RIG', `${T.rig.wall.slice(1)} inch tires on ${T.rig.susp === 'digtr' ? nT + ' inches of long travel' : T.rig.susp.slice(4) + ' inches of lift'}. Locked, geared low, made for deep mud`, set];
+}
+/** the shop's own page for all of this: group, then the slots in it. A third entry keeps only some of a slot's choices */
+export const OFFROAD = [
+  ['Lift kits', [['susp', 'Lift', q => /^(stock|lift|digtr|longtr|race35|level|hd|arms|portal|air)/.test(q.id)], ['rideF'], ['rideR'], ['fcut']]],
+  ['Suspension', [['links'], ['travel'], ['bump'], ['sbar'], ['bars'], ['dampB'], ['dampR'], ['springF'], ['springR'], ['leafs'], ['armF']]],
+  ['Tires', [['wall', 'Tire size'], ['tire', 'Mud tires', MUDTIRE], ['width', 'Tire width']]],
+  ['Wheels', [['wheel', 'Wheels', q => /^(stock|steelie|daisy|military|beadtruck|method|hdsteel|bead32|crawler|beadlock)$/.test(q.id)], ['rimw'], ['wsize'], ['offF'], ['offR'], ['rimfin']]],
+  ['Drivetrain', [['conv4'], ['tcase'], ['final'], ['trans'], ['axleh'], ['shaft'], ['split']]],
+  ['Differentials', [['diff'], ['flock'], ['locks']]],
+  ['Engine and torque', [['tune'], ['engine'], ['boost'], ['air'], ['exhaust'], ['cooling'], ['tcool'], ['oilc']]],
+  ['Exterior protection', [['front', 'Front bumper & guards'], ['rear'], ['flares'], ['skirts'], ['skid'], ['dguard'], ['flaps'], ['snorkel'], ['bedacc', 'Bed cage & racks'], ['bedre'], ['liner'], ['mirrors'], ['gguard']]],
+  ['Lighting', [['lbar'], ['rallyl'], ['lights']]],
+  ['Recovery equipment', [['winch'], ['winchr'], ['recover'], ['tow'], ['hitch']]],
+];
+export { TIRES };

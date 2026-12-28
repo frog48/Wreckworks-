@@ -1,0 +1,57 @@
+// The player's own body: what a crash does to it, bleeding, the marks on the edges of the picture, med kits, hospitals and coming back quickly.
+// The rules are the shared ones in net/harm.js. Other players are told how you are, so they see the same thing.
+import * as THREE from 'three';
+import { fresh, foot, seat, tick, state as stateOf, heal, words, pack } from './net/harm.js';
+const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), $ = id => document.getElementById(id);
+const CARE = [[410, 1145, 'Lakeview General Hospital'], [-420, 1230, 'Westside Clinic'], [60, 2790, 'South Side Hospital']];
+export class Wounds {
+  /** o: state driver blood refMe scene city traffic net tell sound low chassis me send respawn SPEC level */
+  constructor(o) { Object.assign(this, o); this.body = fresh(); this.kits = 2; this.t = 0; this.dirty = 0; this.sent = ''; this.calm = 0; const W = this; Object.defineProperty(this.driver, 'health', { configurable: true, get: () => W.body.hp, set(v) { if (W.keep) return; if (v >= 1) heal(W.body, 1); else W.body.hp = v; } }); this.places(); this.screen(); $('body').onclick = e => { this.kit(); e.currentTarget.blur(); }; }
+  get on() { return this.state.injuries; }
+  get outcome() { return stateOf(this.body); }
+  /** marks on the edge of the picture, drawn once */
+  screen() {
+    const W = 960, H = 540, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'); let q = 99; const r = () => (q = q * 16807 % 2147483647) / 2147483647, dot = (x, y, s) => { g.beginPath(); g.ellipse(x, y, s, s * (.75 + r() * .4), r() * 3, 0, 7); g.fill(); }; g.fillStyle = '#4a0403';
+    for (let i = 0; i < 46; i++) { const e = r() * 4 | 0, d = r() * r() * 26, k = r(), x = e === 0 ? d : e === 1 ? W - d : k * W, y = e === 2 ? d : e === 3 ? H - d : k * H, s = 6 + r() * r() * 26, inX = e === 0 ? 1 : e === 1 ? -1 : 0, inY = e === 2 ? 1 : e === 3 ? -1 : 0; g.globalAlpha = .55 + r() * .35; dot(x, y, s); for (let n = 0; n < 9; n++) { const l = s + r() * r() * 62, a = (r() - .5) * 1.9, u = inX || inY ? inX * Math.cos(a) - inY * Math.sin(a) : 0, v = inX * Math.sin(a) + inY * Math.cos(a); dot(x + u * l, y + v * l, 1 + r() * s * .24 * (1 - l / 110)); } if (e === 2 && r() < .5) { const l = 18 + r() * 60; g.fillRect(x - 1.6, y, 3.2, l); dot(x, y + l, 3.2); } }
+    $('wound').style.background = `url(${c.toDataURL('image/png')}) 0 0/100% 100%,radial-gradient(ellipse at center,transparent 68%,#2c020266 100%)`;
+  }
+  // ---------- blows ----------
+  /** the car stopped, or was struck, that hard. way: front, rear, side, rollover */
+  crash(o, dir) { if (!this.on || this.body.hp <= 0) return 0; const was = this.body.bleed, loss = seat(this.body, o); if (loss > .02) { this.calm = 0; this.dirty = 1; if (loss > .10) this.mess(loss, dir); if (this.body.bleed > was && was === 0) this.tell(`You are bleeding. ${document.body.classList.contains('touch') ? 'Tap the health box' : 'Press 1'} for a med kit`, 3); } return loss; }
+  /** thrown out, or off the bike */
+  fall(mph, guard = .46) { if (!this.on || this.body.hp <= 0) return; const b = this.body, was = b.hp, k = mph * guard; foot(b, { mph: k, kind: 'fall' }); if (b.hp < .16 && k < 26) b.hp = Math.min(was, .16); if (guard !== .40) { const c = this.chassis.translation(), R = this.refMe(); this.blood.cabin(R, V(c.x, c.y + .32, c.z), .7, null, guard === .46); } this.calm = 0; this.dirty = 1; }
+  /** an aircraft comes down hard */
+  wreck(v) { if (!this.on || this.body.hp <= 0) return; foot(this.body, { mph: clamp(v * 1.5, 24, 110), kind: 'blast' }); this.calm = 0; this.dirty = 1; const t = this.chassis.translation(); this.blood.spray(V(t.x, t.y + .6, t.z), V(1, 3, 1), .8, .9); }
+  /** blood inside the car: on the glass and the driver */
+  mess(loss, dir) { this.blood.cabin(this.refMe(), this.head(), loss, dir && dir.clone().normalize(), 0); }
+  head() { const n = this.driver.rider?.s?.head; if (n && this.driver.g.visible) { const p = n.getWorldPosition(V()); if (p.lengthSq() > 1) return p; } const t = this.chassis.translation(); return V(t.x, t.y + .6, t.z); }
+  // ---------- getting better ----------
+  kit() { const b = this.body; if (b.hp <= 0) return; if (b.hp > .985 && !b.bleed) return this.tell('You are not hurt', 1.5); if (!this.kits) return this.tell('No med kits left. Fuel stations, the garage and hospitals have them', 3); this.kits--; heal(b, .45); this.dirty = 1; this.sound.ring?.(620, .05, .2, 0); this.sound.ring?.(830, .05, .3, .12); this.tell(`Patched up. ${this.kits} med kit${this.kits === 1 ? '' : 's'} left`, 2); }
+  /** full health, as after a respawn */
+  whole() { heal(this.body, 1); this.kits = Math.max(this.kits, 2); this.dirty = 1; this.outT = 0; }
+  // ---------- places ----------
+  places() {
+    const g = this.group = new THREE.Group(); this.scene.add(g); const P = this.city.plan, box = (w, h, d, m) => new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m), white = new THREE.MeshStandardMaterial({ color: 0xeef0ee, roughness: .5 }), green = new THREE.MeshStandardMaterial({ color: 0x118a48, roughness: .4, emissive: 0x0c7a3c, emissiveIntensity: .8 }), steel = new THREE.MeshStandardMaterial({ color: 0x54585c, roughness: .5, metalness: .5 });
+    this.care = CARE.map(([x, z, name]) => { let b = null, D = 1e9; for (const s of this.net.spots) { const e = s.L.e; if (/hwy|ramp|dirt|ow/.test(e.cls) || e.y || e.C.deck || s.L.right || s.L.len < 60 || s.d < 22 || s.d > s.L.len - 26) continue; const d = Math.hypot(s.x - x, s.z - z); if (d < D) { D = d; b = s; } } if (!b) return null; const p = this.net.pos(b.L, b.d, 0, {}), out = b.L.e.C.half - b.L.off + 1.15, sx = p.x - p.tz * out, sz = p.z + p.tx * out, yaw = Math.atan2(-p.tz, p.tx), y = P.height(sx, sz) ?? .17;
+      const ring = new THREE.Mesh(new THREE.RingGeometry(3.1, 3.5, 40), new THREE.MeshBasicMaterial({ color: 0x35d07f, transparent: true, opacity: .55, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -10 })); ring.rotation.x = -Math.PI / 2; ring.position.set(p.x, p.y + .04, p.z); g.add(ring); const post = box(.16, 3.6, .16, steel); post.position.set(sx, y + 1.8, sz); const c = document.createElement('canvas'); c.width = 512; c.height = 192; const k = c.getContext('2d'); k.fillStyle = '#0c6a3a'; k.fillRect(0, 0, 512, 192); k.fillStyle = '#fff'; k.fillRect(38, 76, 92, 32); k.fillRect(68, 46, 32, 92); k.font = '700 58px "Saira Extra Condensed","Arial Narrow",sans-serif'; k.textBaseline = 'middle'; k.fillText('HOSPITAL', 158, 72, 330); k.font = '600 32px "Saira Extra Condensed","Arial Narrow",sans-serif'; k.fillText('Stop here for care', 160, 126, 330); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; const m = new THREE.MeshStandardMaterial({ map: t, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: .35, roughness: .5 }), board = box(.12, .98, 2.6, m); board.position.set(sx - p.tx * .16, y + 3.4, sz - p.tz * .16); board.rotation.y = yaw; post.castShadow = board.castShadow = true; g.add(post, board); this.city.putOwn?.([{ t: 0, x: sx, y: y + 1.8, z: sz, a: .1, b: 1.8, c: .1 }]);
+      P.places.push({ name, icon: 'care', x: p.x, z: p.z, min: .22, quiet: 0 }); return { x: p.x, z: p.z, y: p.y, yaw, name, ring }; }).filter(Boolean);
+    const at = [[64, 1149.5], ...(P.fuel || []).map(([x, z]) => [x + 12.5, z + 7]), ...this.care.map(c => [c.x + Math.cos(c.yaw) * 7, c.z - Math.sin(c.yaw) * 7])]; this.boxes = at.map(([x, z]) => { const o = new THREE.Group(), b = box(.52, .36, .30, white), h = box(.24, .075, .32, green), v = box(.075, .24, .32, green), d = box(.20, .05, .06, steel); d.position.y = .21; o.add(b, h, v, d); o.position.set(x, (P.height(x, z) ?? .1) + .75, z); g.add(o); return { o, x, z, y: o.position.y, gone: 0 }; });
+  }
+  nearest(x, z) { return this.care.slice().sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z))[0]; }
+  // ---------- time ----------
+  step(dt, speed) {
+    const b = this.body, S = this.state; this.t += dt; if (!this.on) { if (b.hp < 1) this.whole(); return; } if (S.mode !== 'drive') return; const was = stateOf(b); tick(b, dt * (was === 'out' ? 1.2 : .55)); this.calm += dt; const net = !!this.online?.(); if (net !== this.wasNet) { this.wasNet = net; this.sent = ''; if (net && b.hp < 1) this.dirty = 1; } if (!b.bleed && b.hp > .32 && b.hp < .7 && this.calm > 20) b.hp = Math.min(.7, b.hp + dt * .008);
+    const m = this.me, slow = Math.abs(speed) < 4; for (const c of this.care) if (Math.hypot(m.x - c.x, m.z - c.z) < 7 && slow && b.hp > 0 && (b.hp < 1 || b.bleed || this.kits < 3)) { b.bleed = 0; b.hp = Math.min(1, b.hp + dt * .4); if (b.hp >= 1) { heal(b, 1); this.kits = 3; this.tell('The hospital has patched you up. 3 med kits on board', 3); this.dirty = 1; } }
+    for (const q of this.boxes) { if (q.gone > 0) { q.gone -= dt; if (q.gone <= 0) q.o.visible = true; continue; } if (this.kits < 3 && Math.hypot(m.x - q.x, m.z - q.z) < 3.4 && Math.abs((m.y || 0) - q.y) < 3) { this.kits++; q.gone = 60; q.o.visible = false; this.sound.ring?.(700, .05, .2, 0); this.tell(`Med kit picked up. You have ${this.kits}`, 2); } }
+    // knocked out: he comes round after a few seconds if he is not bleeding to death
+    if (stateOf(b) === 'out' && b.bleed > .006) this.outT = 0; else if (stateOf(b) === 'out') { this.outT = (this.outT || 0) + dt; if (this.outT > 5) { b.hp = .36; this.dirty = 1; this.outT = 0; } } else this.outT = 0; const now = stateOf(b); if (now !== (this.last ?? null)) { const w = this.last ?? null; this.last = now; this.dirty = 1; this.change?.(now, w); } if ((this.sd = (this.sd || 0) - dt) < 0 && (this.dirty || Math.abs(b.hp - (this.shp ?? 1)) > .07)) { this.sd = .35; this.tellAll(); }
+  }
+  tellAll() { this.dirty = 0; this.shp = this.body.hp; const h = pack(this.body), k = h.join(); if (k !== this.sent) { this.sent = k; this.send?.(h); } }
+  /** how much of the pedals a hurt leg gives */
+  get leg() { return !this.on || stateOf(this.body) === null ? 1 : 1 - .28 * clamp((Math.max(this.body.w[4], this.body.w[5]) - .4) / .5, 0, 1); }
+  frame(dt, night) {
+    const b = this.body, L = this.level(), show = this.state.mode === 'drive' && this.on, bad = show ? 1 - b.hp : 0, W = $('wound'), a = L ? clamp(bad * 1.25 + (b.bleed > .004 ? .10 + .07 * Math.sin(this.t * 5) : 0), 0, 1) * (L > 1 ? 1 : .55) : 0, s = a.toFixed(2); if (s !== this.wa) { this.wa = s; W.style.opacity = s; W.hidden = a < .02; }
+    this.driver.rider?.soil(0, L && this.on && b.hp < .9 ? clamp((1 - b.hp) * 1.1, .12, 1) * (L > 1 ? 1 : .6) : 0); const need = show && (b.hp < .985 || b.bleed > 0), E = $('body'); if (E.hidden === need) E.hidden = !need; if (need) { const t = words(b), k = `${Math.max(1, Math.round(b.hp * 100))}|${t}|${b.bleed > .001 ? 1 : 0}|${this.kits}`; if (k !== this.txt) { this.txt = k; $('bHp').style.width = `${Math.round(b.hp * 100)}%`; $('bWhat').textContent = [t || 'shaken', b.bleed > .001 ? 'bleeding' : ''].filter(Boolean).join(', '); $('bKit').textContent = this.kits ? `Use a med kit (${this.kits})` : 'No med kits left'; E.classList.toggle('bad', b.hp < .4 || b.bleed > .006); } }
+    for (const q of this.boxes) if (q.o.visible) { q.o.rotation.y += dt * 1.3; q.o.position.y = q.y + Math.sin(this.t * 2 + q.x) * .06; } for (const c of this.care) c.ring.material.opacity = .35 + .2 * Math.sin(this.t * 2.4) + night * .2;
+  }
+}

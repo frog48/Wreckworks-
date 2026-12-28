@@ -1,0 +1,4 @@
+import { Ruins, frame } from '../src/net/ruin.js';
+let tips=0,hitB=0; const out=[]; let most=0;
+for(let id=0;id<1421;id++){const b=frame(id);if(b.h<35)continue;for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]]){const L=[],r=new Ruins(m=>L.push(m));for(let i=0;i<5;i++)for(const y of [3,8])r.hit(dx?(dx>0?b.x1:b.x0):b.x0+(i+.5)/5*(b.x1-b.x0),y,dz?(dz>0?b.z1:b.z0):b.z0+(i+.5)/5*(b.z1-b.z0),'bomb',24000,[-dx,0,-dz],0,id);for(let i=0;i<600;i++)r.step();const f=L.filter(m=>m.t==='fall');if(f[0]?.k!=='tip')continue;tips++;most=Math.max(most,f.length);const o=f.filter(q=>q.b!==id&&q.h>25);if(o.length){hitB++;out.push([id,b.h|0,dx,dz,b.x|0,b.z|0,f.map(m=>m.b+m.k[0]+(m.h|0)).join(' ')])}}}
+console.log('tips',tips,'bring down another tall one',hitB,'longest chain',most);console.log(out.slice(0,14).map(o=>o.join(' ')).join('\n'));

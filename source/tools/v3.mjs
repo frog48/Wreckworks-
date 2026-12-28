@@ -1,0 +1,1 @@
+export class V3 { constructor(x = 0, y = 0, z = 0) { this.x = x; this.y = y; this.z = z; } } V3.Q = class { constructor(x, y, z, w) { this._x = this.x = x; this._y = this.y = y; this._z = this.z = z; this._w = this.w = w; } };

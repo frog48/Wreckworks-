@@ -1,0 +1,47 @@
+// What happens after something bad: people run, drivers brake, swerve or put their foot down, and police, fire engines and ambulances are sent
+// for. Everything that goes wrong is reported here with a weight; close reports add up to one incident.
+import * as THREE from 'three';
+const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), rand = (a, b) => a + Math.random() * (b - a);
+/** how far it is heard, how sure people are to run, and what it adds to police, ambulance and fire. */
+const KIND = { shots: [58, .8, .10, 0, 0], crash: [26, .30, .55, .35, 0], hurt: [28, .55, .4, 1, 0], boom: [100, .95, .8, .4, 1], drop: [70, .8, .25, .2, .4], fall: [170, 1, 2, 2, 2] }, CREW = { police: 'cop', ambulance: 'medic', fire: 'fire' };
+export class Rescuers {
+  constructor(o) { Object.assign(this, o); this.t = 0; this.L = []; this.units = []; this.max = this.low ? 2 : 6; this.stats = { sent: 0, there: 0, reports: 0 }; this.traffic.sirens = []; this.last = {}; }
+  report(kind, x, z, w = 1) {
+    if (this.share) return this.share.report(kind, x, z, w);
+    const K = KIND[kind], q = this.last[kind]; if (q && this.t - q.t < .35 && Math.hypot(q.x - x, q.z - z) < 12) { q.w += w; return; } this.last[kind] = { t: this.t, x, z, w }; this.stats.reports++; this.peds.scare(x, z, K[0], K[1]); this.traffic.scare(x, z, K[0] * .8, K[1]);
+    let I = null, D = 60; for (const i of this.L) { const d = Math.hypot(i.x - x, i.z - z); if (d < D) { D = d; I = i; } } if (!I) this.L.push(I = { x, z, t: this.t, heat: { police: 0, ambulance: 0, fire: 0 }, sent: { police: 0, ambulance: 0, fire: 0 }, next: this.t + rand(4, 8) }); I.last = this.t; I.heat.police += K[2] * w; I.heat.ambulance += K[3] * w; I.heat.fire += K[4] * w; if (kind === 'fall') { I.x += (x - I.x) * .5; I.z += (z - I.z) * .5; }
+  }
+  /** where a vehicle can come from: a lane some way off, out of sight, heading in */
+  start(I, P, cam) { const f = V(0, 0, -1).applyQuaternion(cam.quaternion), R = this.low ? 170 : 260, L = []; this.traffic.near(I.x, I.z, R, (s, d) => { if (d < R * .42 || s.L.len < 34 || !s.L.next.length || /dirt|ramp/.test(s.L.e.cls)) return; const dx = s.x - cam.position.x, dz = s.z - cam.position.z, l = Math.hypot(dx, dz); if (Math.hypot(s.x - P.x, s.z - P.z) < 60 || l < 170 && (dx * f.x + dz * f.z) / l > .45) return; const p = this.traffic.net.pos(s.L, s.d, 0, {}); void p; if (s.L.cars.some(o => Math.abs(o.d - s.d) < 16)) return; const way = (I.map.get(s.L) ?? 9e9) - s.d; if (way > 120 && way < 900) L.push([way, s]); }); L.sort((a, b) => a[0] - b[0]); return L[Math.random() * Math.min(10, L.length) | 0]?.[1]; }
+  send(kind, I, P, cam) {
+    const T = this.traffic; I.map ||= T.net.field(I.x, I.z); const s = this.start(I, P, cam); if (!s) return false; const c = T.make(kind, s.zone); c.duty = { kind, I, s: 'go', t: 0, seen: new Map(), map: I.map }; c.siren = 1; c.mood = 'calm'; c.m = { ...c.m, slip: 0, weave: .02, late: 0 }; c.drv = 1; c.gap = .7; c.acc = 2.8; c.fresh = 1; c.v = s.L.v * .8; T.enter(c, s.L, s.d); c.exit = null; T.rail(c, 1e-4); T.cars.push(c); this.units.push(c); I.sent[kind]++; this.stats.sent++; return true;
+  }
+  crew(c) {
+    const D = c.duty, I = D.I, fx = Math.cos(c.yaw), fz = -Math.sin(c.yaw), hurt = this.peds.list.filter(p => p.body && p.body.hp > 0 && p.body.hp < .86 && !(p.doll?.B) && !p.helped && !p.saved && Math.hypot(p.x - c.pos.x, p.z - c.pos.z) < 60).sort((a, b) => a.body.hp - b.body.hp); D.crew = [];
+    for (const g of [-1, 1]) { const x = c.pos.x + fx * .4 - fz * g * (c.T.HW + .6), z = c.pos.z + fz * .4 + fx * g * (c.T.HW + .6), h = D.kind === 'ambulance' && hurt.shift(); if (h) { h.helped = 1; h.flee = null; if (!h.doll) { h.mind = 'help'; h.pose = 'help'; h.limp = 0; } } const a = Math.atan2(I.z - z, I.x - x) + g * .5, far = Math.hypot(I.x - x, I.z - z), k = Math.max(0, Math.min(far - (D.kind === 'fire' ? 7 : 5), 22)), goal = h ? [h.x + .5 * g, h.z + .3] : [x + Math.cos(a) * k, z + Math.sin(a) * k], p = this.peds.make({ mind: 'crew', kind: CREW[D.kind], x, z, yaw: c.yaw, goal, patient: h || null, task: h ? 'crouch' : D.kind === 'police' ? g > 0 ? 'phone' : 'talk' : D.kind === 'fire' ? 'rail' : 'look', look_: I }); p.y = this.peds.floor(p); this.peds.list.push(p); D.crew.push(p); }
+  }
+  step(dt, P, cam) {
+    if (this.share) return this.share.rescue(dt, cam);
+    this.t += dt; const T = this.traffic; T.sirens = this.units.filter(c => c.siren && !c.gone && c.duty.s !== 'scene');
+    for (const e of T.events) if (e.t === 'crash' && e.c && !e.told) { e.told = 1; if ((e.s || 0) > 5) this.report('crash', e.c.pos.x, e.c.pos.z, clamp(e.s / 14, .3, 2)); }
+    for (const c of this.units) { if (c.gone) continue; const D = c.duty, I = D.I, d = Math.hypot(c.pos.x - I.x, c.pos.z - I.z); D.t += dt; D.d = d; if (c.mind !== 'drive' && c.mind !== 'crewed') { if (c.mind === 'dead' || c.car) { c.siren = c.mind === 'dead' ? 0 : 1; continue; } c.mind = 'drive'; }
+      if (D.s === 'go') { D.still = c.v < .4 ? (D.still || 0) + dt : 0; const near = d < 26 || d < 60 && d > (D.min ?? 1e9) + 3 || D.still > 7 && d < 150; D.min = Math.min(D.min ?? 1e9, d); if (near && c.seg?.lane) { D.s = 'stop'; D.t = 0; } else if (D.t > 80 || D.still > 25) { D.s = 'leave'; c.siren = 0; D.t = 0; } }
+      else if (D.s === 'stop') { if (c.v < .3) { D.s = 'scene'; D.t = 0; D.T = rand(38, 60); this.stats.there++; this.crew(c); } }
+      else if (D.s === 'scene') { if (D.kind === 'fire') this.hose(c, dt); if (D.t > D.T && (D.kind !== 'fire' || !this.fire(c) || D.t > 120)) { D.s = 'pack'; D.t = 0; for (const p of D.crew) { p.goal = [c.pos.x, c.pos.z]; p.home = 1; } } }
+      else if (D.s === 'pack') { if (D.crew.every(p => p.inside || !this.peds.list.includes(p)) || D.t > 25) { this.peds.list = this.peds.list.filter(p => !D.crew.includes(p) && !(D.kind === 'ambulance' && (D.crew.some(q => q.patient === p) || p.saved && Math.hypot(p.x - c.pos.x, p.z - c.pos.z) < 60))); D.s = 'leave'; c.siren = 0; c.latT = 0; D.t = 0; if (c.car && c.fit < .1) c.mind = 'dead'; } } }
+    this.units = this.units.filter(c => !c.gone && !(c.duty.s === 'leave' && c.duty.t > 30)); this.siren(cam.position);
+    if ((this.k = (this.k || 0) - dt) > 0) return; this.k = .5; this.L = this.L.filter(I => this.t - I.last < 150 && Math.hypot(I.x - P.x, I.z - P.z) < 420); if (T.density <= 0) return; const busy = this.units.filter(c => c.duty.s !== 'leave').length;
+    if (busy < this.max) for (const I of this.L) { if (this.t < I.next) continue; const want = { police: I.heat.police >= .9 ? 1 + (I.heat.police > 5) + (I.heat.police > 14) : 0, ambulance: I.heat.ambulance >= .9 ? 1 + (I.heat.ambulance > 6) : 0, fire: I.heat.fire >= .9 ? 1 + (I.heat.fire > 5) : 0 }, k = ['police', 'fire', 'ambulance'].filter(k => I.sent[k] < want[k]).sort((a, b) => I.sent[a] - I.sent[b])[0]; if (!k) continue; I.next = this.t + (this.send(k, I, P, cam) ? rand(2, 5) : 1.5); break; }
+  }
+  fire(c) { let b = null, D = 48; for (const f of this.ruin().fires) { if (f.t <= 1) continue; const d = Math.hypot(f.p.x - c.pos.x, f.p.z - c.pos.z); if (d < D) { D = d; b = f; } } return b; }
+  /** a jet of water from the roof of the engine on to the nearest fire, or on to the damage */
+  hose(c, dt) {
+    const f = this.fire(c), I = c.duty.I, to = f ? f.p : V(I.x, 1.5, I.z), o = V(c.pos.x, c.pos.y + 3.3, c.pos.z), dx = to.x - o.x, dz = to.z - o.z, l = Math.hypot(dx, dz); if (l > 60 || !f && c.duty.t > 22) return; if (f) f.t -= dt * 3.5; const T = clamp(l / 19, .35, 1.7), n = this.low ? 1 : 3; for (let i = 0; i < n; i++) this.fx.smoke.add(o.clone().add(V(dx / l * .6, 0, dz / l * .6)), V(dx / T + rand(-.8, .8), (Math.min(to.y, 14) - o.y) / T + 4.905 * T + rand(-.5, .5), dz / T + rand(-.8, .8)), { life: T * 1.05, s0: .10, s1: .75, a: .34, c: [.72, .80, .86], drag: .02, up: -9.81 }); if (f && Math.random() < .3) this.fx.smoke.add(to.clone().add(V(rand(-1, 1), 1, rand(-1, 1))), V(rand(-.5, .5), rand(1.5, 3), rand(-.5, .5)), { life: rand(1.4, 2.8), s0: .6, s1: rand(2.5, 4), a: .22, c: [.88, .89, .9], drag: 1, up: .8 });
+  }
+  /** one wailing voice, given to the nearest vehicle with its siren on */
+  siren(cam) {
+    const S = this.sound, A = S.c; if (!A) return; let b = null, D = 340; for (const c of this.units) if (c.siren && !c.gone && c.duty.s === 'go') { const d = Math.hypot(c.pos.x - cam.x, c.pos.z - cam.z); if (d < D) { D = d; b = c; } } if (!b && !this.v) return;
+    const v = this.v ||= (() => { const o = A.createOscillator(), o2 = A.createOscillator(), g = A.createGain(), f = A.createBiquadFilter(); o.type = 'sawtooth'; o2.type = 'square'; f.type = 'bandpass'; f.frequency.value = 1300; f.Q.value = .7; g.gain.value = 0; o.connect(f); o2.connect(f); f.connect(g).connect(S.fx || S.out); o.start(); o2.start(); return { o, o2, g, f }; })(), t = A.currentTime, yelp = D < 60, q = yelp ? (this.t * 2.9) % 1 : (this.t * .22) % 1, w = b?.duty.kind === 'fire' ? 420 + 420 * Math.sin(Math.PI * Math.min(1, q * 1.2)) : 620 + 760 * (yelp ? 1 - q : Math.sin(q * Math.PI)); v.o.frequency.setTargetAtTime(w, t, .02); v.o2.frequency.setTargetAtTime(w * 1.005, t, .02); v.f.frequency.setTargetAtTime(clamp(2200 - D * 5, 600, 2200), t, .1); v.g.gain.setTargetAtTime(b ? .075 * Math.min(1, 24 / Math.max(10, D)) : 0, t, .12);
+  }
+  clear() { this.L = []; for (const c of this.units) this.traffic.remove(c); this.units = []; this.traffic.sirens = []; this.peds.list = this.peds.list.filter(p => p.mind !== 'crew'); }
+}
