@@ -9589,28 +9589,28 @@ var KeyframeTrack = class {
   }
   // ensure we do not get a GarbageInGarbageOut situation, make sure tracks are at least minimally viable
   validate() {
-    let valid = true;
+    let valid2 = true;
     const valueSize = this.getValueSize();
     if (valueSize - Math.floor(valueSize) !== 0) {
       console.error("THREE.KeyframeTrack: Invalid value size in track.", this);
-      valid = false;
+      valid2 = false;
     }
     const times = this.times, values = this.values, nKeys = times.length;
     if (nKeys === 0) {
       console.error("THREE.KeyframeTrack: Track is empty.", this);
-      valid = false;
+      valid2 = false;
     }
     let prevTime = null;
     for (let i = 0; i !== nKeys; i++) {
       const currTime = times[i];
       if (typeof currTime === "number" && isNaN(currTime)) {
         console.error("THREE.KeyframeTrack: Time is not a valid number.", this, i, currTime);
-        valid = false;
+        valid2 = false;
         break;
       }
       if (prevTime !== null && prevTime > currTime) {
         console.error("THREE.KeyframeTrack: Out of order keys.", this, i, currTime, prevTime);
-        valid = false;
+        valid2 = false;
         break;
       }
       prevTime = currTime;
@@ -9621,13 +9621,13 @@ var KeyframeTrack = class {
           const value = values[i];
           if (isNaN(value)) {
             console.error("THREE.KeyframeTrack: Value is not a valid number.", this, i, value);
-            valid = false;
+            valid2 = false;
             break;
           }
         }
       }
     }
-    return valid;
+    return valid2;
   }
   // removes equivalent sequential keys as common in morph target sequences
   // (0,0,0,0,1,1,1,0,0,0,0,0,0,0) --> (0,0,1,1,0,0)
@@ -11003,6 +11003,9 @@ var b64 = (u) => {
   return btoa(s);
 };
 
+// src/net/harm.js
+var valid = (a) => Array.isArray(a) && a.length === 9 && a.every(Number.isInteger) && a[0] >= 0 && a[0] <= 100 && a[1] >= 0 && a[1] <= 60 && a[2] >= 0 && a[2] < 64 && a.slice(3).every((v) => v >= 0 && v <= 9);
+
 // server/room.js
 var import_node_crypto = require("node:crypto");
 var shuffle = (a) => {
@@ -11473,6 +11476,14 @@ var Room = class {
       case "fix":
         p.dmg = null;
         return this.all({ t: "fix", id: p.id }, p);
+      case "harm": {
+        const now = Date.now();
+        if (!valid(m.h) || now - (p.harmAt || 0) < 200) return;
+        p.harmAt = now;
+        p.harm = m.h[0] >= 100 && !m.h[1] ? null : m.h;
+        return this.all({ t: "harm", id: p.id, h: m.h }, p);
+      }
+      // how the player is: health, bleeding, wounds
       case "dirt":
         if (typeof m.d !== "string" || m.d.length > 9e3 || !/^[A-Za-z0-9+/=]*$/.test(m.d)) return;
         p.dirt = m.d;
@@ -11705,7 +11716,7 @@ var Player = class {
     this.send({ t: "no", why, text: WHY[why] });
   }
   card(full) {
-    return { id: this.id, name: this.name, admin: this.admin ? 1 : 0, owner: this.owner ? 1 : 0, car: this.car, ver: this.ver, race: this.race, away: this.ws ? 0 : 1, ...full ? { dmg: this.dmg && { hits: this.dmg.hits, off: [...this.dmg.off] }, dirt: this.dirt } : {} };
+    return { id: this.id, name: this.name, admin: this.admin ? 1 : 0, owner: this.owner ? 1 : 0, car: this.car, ver: this.ver, race: this.race, away: this.ws ? 0 : 1, ...full ? { dmg: this.dmg && { hits: this.dmg.hits, off: [...this.dmg.off] }, dirt: this.dirt, harm: this.harm || null } : {} };
   }
 };
 var Strip = class {
