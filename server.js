@@ -3867,6 +3867,9 @@ var import_subprotocol = __toESM(require_subprotocol(), 1);
 var import_websocket = __toESM(require_websocket(), 1);
 var import_websocket_server = __toESM(require_websocket_server(), 1);
 
+// src/net/build.js
+var BUILD = "78da12a40121";
+
 // src/net/places.js
 var SPEED_PTS = [[-120, 100], [-20, 100], [80, 100], [150, 96], [208, 72], [238, 22], [232, -40], [206, -96], [170, -148], [166, -204], [148, -262], [92, -306], [10, -330], [-100, -340], [-210, -336], [-310, -326], [-384, -304], [-418, -256], [-396, -208], [-338, -196], [-262, -200], [-196, -186], [-160, -146], [-168, -98], [-218, -66], [-292, -66], [-372, -60], [-446, -34], [-484, 20], [-470, 72], [-414, 98], [-330, 100], [-220, 100]];
 
@@ -4108,7 +4111,7 @@ var A = null;
 var race = () => A ||= make(RACE, MXF);
 
 // src/net/rules.js
-var PROTOCOL = 2;
+var PROTOCOL = 3;
 var AUTO_CAP = 20;
 var CAP_MIN = 2;
 var CAP_MAX = 30;
@@ -11824,7 +11827,7 @@ var Room = class {
           p.stand = -1;
           p.standAt = 0;
         }
-        p.gun = p.jet ? { n: 8, t: Date.now(), rate: 24, reach: 1150 } : p.tank ? { n: 6, t: Date.now(), rate: 21 } : p.admin && ARMABLE.includes(m.id) && m.cfg.armor === "heavy" && m.cfg.turret === "m2" ? { n: 6, t: Date.now() } : null;
+        p.gun = p.jet ? { n: 8, t: Date.now(), rate: 24, reach: 1150 } : p.tank ? { n: 6, t: Date.now(), rate: 21 } : p.admin && ARMABLE.includes(m.id) && m.cfg.turret === "m2" ? { n: 6, t: Date.now() } : null;
         p.car = { id: m.id, cfg: m.cfg };
         p.ver++;
         if (!same || !this.care.real || !this.care.mine(p)) this.care.take(p, m.id);
@@ -13016,10 +13019,20 @@ function who(c) {
   c.admin = a?.role === "admin";
   return a;
 }
+var ws_ = (c) => {
+  try {
+    c.ws.close();
+  } catch {
+  }
+};
 function talk(c, m) {
   if (m.t === "ping") return c.send({ t: "pong", a: m.a, now: Date.now() });
   if (m.t === "hello") {
-    if (m.v !== PROTOCOL) return c.no("version");
+    if (m.v !== PROTOCOL || m.b !== BUILD) {
+      c.no("version");
+      log("old page", m.v, m.b || "");
+      return setTimeout(() => ws_(c), 300);
+    }
     c.token = typeof m.token === "string" && /^[\w-]{16,64}$/.test(m.token) ? m.token : (0, import_node_crypto3.randomUUID)();
     who(c);
     for (const r of rooms.values()) if (c.uid && !r.ownerId && r.ownerToken === c.token) {
