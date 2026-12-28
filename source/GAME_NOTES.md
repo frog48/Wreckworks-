@@ -59,9 +59,15 @@ Read this first, then open only the files you need. Updated at the end of Phase 
 - Riding: `riding.js` SAY messages (Z, 1-8), lean out (Q), marker on the map goes to the driver, `wheel`: the first rider takes over when the driver leaves (`state.loan`).
 - `node server/load.mjs` measures 1, 5 and 20 players: CPU 5 / 11 / 31 % of a core, memory 158 / 173 / 200 MB, 3 / 22 / 151 KB/s in all.
 
+## Speed (Realism Update part 2)
+- `cull.js`: big whole buildings (from `net/citytab.js`; damaged ones do not count) are painted into a 192 x 108 depth picture each frame; city meshes, cars and people behind them go to layer HID (not drawn, still in the shadow pass and window mirrors). Only drawing stops. `game.cull.on = false` turns it off for comparison.
+- `chunks.js`: `thin()` gives mirrors a light city; near details and trees fade by dither (`uFadeN`, `uFadeT`). People and trees cast shadows with a simpler shape (`userData.shade`, `crowd.sh`); cars and signals only near the player (`nS`). Wheels have a third, 60-triangle version.
+- The page is split: `index.html` (130 KB, loading bar, `NEED(file)`), `game.js`, `physics.json` (packed physics engine), `c5.json`, `supra.json` (fetched when that car is chosen), `thumbs.webp`. Built into /mnt/user-data/outputs/wreckworks/. All of them are published together, also to the artifact.
+- Measured at High, downtown, facing a wall: 4.4 M -> 2.0 M triangles and 2600 -> 1080 draws per frame, all passes. Along the street: 4.1 M -> 2.4 M. First visit: 9 MB -> 4.3 MB sent.
+
 ## REALISM UPDATE (full text: REALISM_UPDATE.txt) - do in order, publish after every part, go on without asking
 - [x] 1 Everyone sees the same world, riding with others
-- [ ] 2 Speed (hidden things not drawn, detail levels, smaller page)
+- [x] 2 Speed (hidden things not drawn, detail levels, smaller page)
 - [ ] 3 One seamless city
 - [ ] 4 Clouds, sky, flying
 - [ ] 5 Buildings that crumble

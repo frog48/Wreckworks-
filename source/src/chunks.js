@@ -2,6 +2,7 @@
 // (plain walls, roads and one light mesh for roofs, decks and other big shapes); what has been out of sight for a while leaves the graphics card.
 import * as THREE from 'three';
 import { TILE } from './streets.js';
+import { U } from './env.js';
 /** big shapes only, as one mesh per square */
 export function farMeshes(city) {
   const P = city.plan, T = new Map(), B = (x, z) => { const k = Math.floor(x / TILE) + ',' + Math.floor(z / TILE); let b = T.get(k); if (!b) T.set(k, b = { p: [], n: [], c: [], i: [], k: [] }); return b; }, V = (b, x, y, z, n, c) => { b.p.push(x, y, z); b.n.push(n[0] * 127, n[1] * 127, n[2] * 127); b.c.push(...c.map(v => Math.min(255, v * 255))); return b.p.length / 3 - 1; };
@@ -16,12 +17,17 @@ export function farMeshes(city) {
 }
 /** which version of every square to draw from here */
 export function chooseChunks(city, cam, dt) {
-  const D = city.detail, low = city.low, up = Math.max(0, cam.y - 30), nr = (low ? 80 : 150) * D, md = (low ? 210 : 420) * D, full = (low ? 300 : 620) * Math.min(1.3, D), tr = (low ? 26 : 85) * D, tr2 = (low ? 95 : 250) * D, far = city.view * (low ? 1500 : 3000) + up * (low ? 6 : 14); city.fullR = full; city.chT = (city.chT || 0) + dt; const now = city.chT, sweep = now - (city.chS || 0) > 2; if (sweep) city.chS = now; let live = 0;
-  for (const T of city.tiles) { const d = Math.max(0, Math.hypot(T.x - cam.x, T.z - cam.z) - T.r), b = d < far, f = d < full, n = d < nr; if (T.split) for (const [m, small] of T.split) m.visible = small ? f : b; else for (const m of T.base) m.visible = b; if (T.lite) T.lite.visible = b && !f; for (const m of T.near) m.visible = n; if (T.mid) for (const m of T.mid) m.visible = d < md;
-    if (T.trees) for (const [a, c, bush] of T.trees) { a.visible = d < tr; c.visible = !a.visible && d < (bush ? tr2 * 1.6 : tr2); } if (T.dots) for (const m of T.dots) m.visible = d >= tr2 && d < far * .8;
+  const D = city.detail, low = city.low, up = Math.max(0, cam.y - 30), nr = (low ? 80 : 150) * D, md = (low ? 210 : 420) * D, full = (low ? 300 : 620) * Math.min(1.3, D), tr = (low ? 26 : 85) * D, tr2 = (low ? 95 : 250) * D, far = city.view * (low ? 1500 : 3000) + up * (low ? 6 : 14); city.fullR = full; U.uFadeN.value.set(nr - 12, nr + 34); U.uFadeT.value.set(tr - 14, tr + 14); const glow = U.uNight.value > .05; city.chT = (city.chT || 0) + dt; const now = city.chT, sweep = now - (city.chS || 0) > 2; if (sweep) city.chS = now; let live = 0;
+  for (const T of city.tiles) { const d = Math.max(0, Math.hypot(T.x - cam.x, T.z - cam.z) - T.r), b = d < far, f = d < full, n = d < nr; if (T.split) for (const [m, small] of T.split) m.visible = small ? f : b; else for (const m of T.base) m.visible = b; if (T.lite) T.lite.visible = b && !f; for (const m of T.near) m.visible = n; if (T.mid) for (const m of T.mid) m.visible = d < (m.userData.lit ? glow ? md : 0 : m.userData.thin ? md * .55 : md);
+    if (T.trees) for (const [a, c, bush] of T.trees) { a.visible = d < tr + 14; c.visible = d < (bush ? tr2 * 1.6 : tr2); c.userData.shade = a.visible && d + T.r * 2 < tr - 20; } if (T.dots) for (const m of T.dots) m.visible = d >= tr2 && d < far * .8;
     // give back what has not been needed for a while. It is sent again the moment it is wanted
     if (f) T.used = now; if (n) T.usedN = now; if (d < full + 420) T.usedS = now; if (f) live++; if (sweep && T.split) { if (T.used !== undefined && now - Math.max(T.used, T.usedS || 0) > 12) { for (const [m, small] of T.split) if (small) m.geometry.dispose(); if (T.lite && !b) T.lite.geometry.dispose(); T.used = undefined; } if (T.usedN !== undefined && now - T.usedN > 12) { for (const m of T.near) if (!m.isInstancedMesh) m.geometry.dispose(); T.usedN = undefined; } } }
   city.liveTiles = live; if (city.wire) city.wire.visible = true;
+}
+/** for mirrors and shop windows: whole detail only close by, simple shapes for the rest. Returns what puts it back */
+export function thin(city, cam, R) {
+  const B = []; const set = (o, v) => { if (o && o.visible !== v) { B.push(o); o.visible = v; } }; for (const T of city.tiles) { const d = Math.max(0, Math.hypot(T.x - cam.x, T.z - cam.z) - T.r); for (const m of T.near) set(m, false); if (T.trees) for (const [a, c] of T.trees) { set(a, false); if (d > R * 1.6) set(c, false); else if (c.visible && c.userData.shade) { const m = c.layers.mask; c.layers.mask = 1; B.push(() => { c.layers.mask = m; }); } } if (d < R || !T.split || !T.lite) continue; let any = 0; for (const [m, small] of T.split) if (small && m.visible) { set(m, false); any = 1; } if (any) set(T.lite, true); if (T.mid) for (const m of T.mid) set(m, false); }
+  return () => { for (const o of B) if (typeof o === 'function') o(); else o.visible = !o.visible; };
 }
 /** a broken piece leaves the simple version too */
 export const liteHide = (city, k, on) => { const e = city.lite?.get(k); if (!e) return; const A = e[0].geometry.index; if (on) { if (e[3]) { A.array.set(e[3], e[1]); e[3] = null; } } else if (!e[3]) { e[3] = A.array.slice(e[1], e[2]); A.array.fill(0, e[1], e[2]); } A.needsUpdate = true; };

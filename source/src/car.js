@@ -131,7 +131,7 @@ const PIV = this.body.piv;
         g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(z.v * 3), 3).setUsage(THREE.DynamicDrawUsage));
         g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(z.v * 3), 3)); g.setIndex(new THREE.BufferAttribute(new Uint32Array(z.i), 1)); if (this.dirt) g.setAttribute('aDb', new THREE.BufferAttribute(by.get(m), 2));
         const pane = h.key.startsWith('pane_'), mat = pane ? this.glassMaterial(h) : this.model.materials[m];
-        const mesh = new THREE.Mesh(g, mat); mesh.frustumCulled = false; mesh.castShadow = !pane && !mat.transparent; mesh.receiveShadow = !pane; if (pane) mesh.renderOrder = 5; h.body.add(mesh); h.bufs.set(m, { g, mesh });
+        const mesh = new THREE.Mesh(g, mat); mesh.frustumCulled = false; mesh.castShadow = !pane && !mat.transparent && mat.name !== 'InnerPlate'; mesh.receiveShadow = !pane; if (pane) mesh.renderOrder = 5; h.body.add(mesh); h.bufs.set(m, { g, mesh });
       }
     }
     for (const h of Object.values(this.hosts)) this.inner.add(h.group);

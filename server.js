@@ -3872,7 +3872,7 @@ var import_websocket = __toESM(require_websocket(), 1);
 var import_websocket_server = __toESM(require_websocket_server(), 1);
 
 // src/net/build.js
-var BUILD = "0f05d4248f0e";
+var BUILD = "bfe66ab1eeba";
 
 // src/net/places.js
 var SPEED_PTS = [[-120, 100], [-20, 100], [80, 100], [150, 96], [208, 72], [238, 22], [232, -40], [206, -96], [170, -148], [166, -204], [148, -262], [92, -306], [10, -330], [-100, -340], [-210, -336], [-310, -326], [-384, -304], [-418, -256], [-396, -208], [-338, -196], [-262, -200], [-196, -186], [-160, -146], [-168, -98], [-218, -66], [-292, -66], [-372, -60], [-446, -34], [-484, 20], [-470, 72], [-414, 98], [-330, 100], [-220, 100]];
@@ -15619,7 +15619,7 @@ function restore(r, e) {
 var files = /* @__PURE__ */ new Map();
 var TYPE = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".json": "application/json", ".png": "image/png", ".webp": "image/webp", ".ico": "image/x-icon" };
 function file(name) {
-  if (ONE && !process.env.PUBLIC && name !== "index.html") return null;
+  if (ONE && !process.env.PUBLIC && !/^(index\.html|game\.js|physics\.json|c5\.json|supra\.json|thumbs\.webp)$/.test(name)) return null;
   const f = import_node_path2.default.join(PUB, name);
   if (!f.startsWith(PUB)) return null;
   let s;
