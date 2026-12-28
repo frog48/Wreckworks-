@@ -53,8 +53,8 @@ export class Rides {
   bar() { const E = $('rideBar'); $('sayBar').hidden = !this.company; if (!this.company) $('sayL').hidden = true; if (!this.on) this.leaning = 0; $('rideLean').firstChild.textContent = this.leaning ? 'Sit back ' : 'Lean out '; E.hidden = !this.on; if (!this.on) return; const p = this.online().people.get(this.on); $('rideW').textContent = `Riding with ${p?.name || 'a friend'}`; $('rideSeat').hidden = (p?.seats?.length || 2) < 3; $('rideGun').hidden = !this.gun; }
   /** the driver climbs over to the other gun, as long as nobody is on it */
   swap() {
-    const U = this.guns(), O = this.online(), me = O.on ? O.me_ : -1; if (this.on || !U.mineB || U.tk) return; const to = !this.back, by = to ? this.gunner2 : this.gunner; if (by && by !== me) return this.tell(`${this.name(by)} has the ${to ? 'back' : 'front'} gun`, 3);
-    if (U.on) U.leave(true); this.back = to; this.gunner2 = to ? me : 0; if (O.on) this.send({ t: 'gunner', b: 2, id: to ? me : 0 }); U.fit(); U.use(); this.tell(to ? 'Back gun' : 'Front gun', 2);
+    const U = this.guns(), O = this.online(), me = O.on ? O.me_ : -1; if (this.on || !U.mineB && !this.back || U.tk) return; const to = !this.back, by = to ? this.gunner2 : this.gunner; if (by && by !== me) return this.tell(`${this.name(by)} has the ${to ? 'back' : 'front'} gun`, 3);
+    if (U.on) U.leave(true); this.back = to; this.gunner2 = to ? me : 0; if (O.on) this.send({ t: 'gunner', b: 2, id: to ? me : 0 }); U.fit(); if (!U.mine) return this.tell('There is no front gun on this truck', 3); U.use(); this.tell(to ? 'Back gun' : 'Front gun', 2);
   }
   /** the part of the player list that is about riding. p: a player, me: this is the reader's own line */
   cell(p, me) {
