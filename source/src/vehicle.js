@@ -25,14 +25,14 @@ export class Vehicle {
   constructor(world, chassis, car, groups) {
     this.world = world; this.chassis = chassis; this.car = car; this.groups = groups;
     this.w = this.fresh();
-    this.assists = true; this.counterSteer = .7; this.assistK = 0; this.reset();
+    this.assists = true; this.aid = 1; this.counterSteer = .7; this.assistK = 0; this.reset();
   }
   fresh() {
-    return this.car.wheels.map(w => ({ x: 0, px: 0, omega: 0, spin: 0, load: 0, Fx: 0, Fy: 0, sx: 0, sy: 0, rho: 0, slip: 0, on: false, was: false, point: V(), normal: V(0, 1, 0), hub: w.home.y, contactTilt: 0, deflect: .016, bump: 0, steer: 0, hot: 0, discT: 60, lean: 0, inc: 0, cK: 1 }));
+    return this.car.wheels.map(w => ({ x: 0, px: 0, omega: 0, spin: 0, load: 0, Fx: 0, Fy: 0, sx: 0, sy: 0, rho: 0, slip: 0, on: false, was: false, point: V(), normal: V(0, 1, 0), hub: w.home.y, contactTilt: 0, deflect: .016, bump: 0, steer: 0, hot: 0, tT: 30, tread: 0, discT: 60, lean: 0, inc: 0, cK: 1 }));
   }
   reset() {
     Object.assign(this, { steer: 0, gear: 1, shiftT: 0, engineW: SPEC.idle * Math.PI / 30, throttle: 0, brakeP: 0, handP: 0, speed: 0, tc: 1, burnout: false, handT: 9, heat: 90, boost: 0, vent: 0, steerIn: 0, sIn: 0, sSlow: 0, downshift: 0, misfire: 0, stalled: false, accel: V(), pv: null, latG: 0, longG: 0 });
-    for (const s of this.w) Object.assign(s, { x: 0, px: 0, omega: 0, load: 0, slip: 0, rho: 0, hot: 0, discT: 60, on: false, was: false, deflect: .016, Fx: 0, Fy: 0 }); if (SPEC.bike) rideReset(this, SPEC, ORIGIN_Y); if (SPEC.tank) this.tank = tankFresh(); this.fly = SPEC.plane ? flyFresh(SPEC) : null;
+    for (const s of this.w) Object.assign(s, { x: 0, px: 0, omega: 0, load: 0, slip: 0, rho: 0, hot: 0, tT: 30, tread: 0, discT: 60, on: false, was: false, deflect: .016, Fx: 0, Fy: 0 }); if (SPEC.bike) rideReset(this, SPEC, ORIGIN_Y); if (SPEC.tank) this.tank = tankFresh(); this.fly = SPEC.plane ? flyFresh(SPEC) : null;
   }
   /** transfer case: 0 two-wheel drive (or open center), 1 four high, 2 four low */
   get xf() { return SPEC.four ? this.xfer || 0 : 0; }
@@ -64,6 +64,14 @@ export class Vehicle {
     if (c.shaft <= 0) this.shiftT = 0;
   }
 
+  /** what warmth and wear do to a tire's grip: cold rubber is a little hard, too hot and it goes greasy, worn down it holds less, above all in the wet */
+  tire(s) { if (!this.aid) return 1.03; const T = s.tT, k = this.aid > 1 ? 1 : .6, wet = s.surf?.film ? 1 : s.surf?.kind === 'wet' ? .5 : 0; return 1 - k * ((T < 55 ? (55 - T) * .0011 : T > 125 ? Math.min(.22, (T - 125) * .0021) : 0) + s.tread * (.09 + .22 * wet)); }
+  /** sliding heats the tread, air and water cool it. Heat and sliding take rubber off, and a tire that is worn through or cooked lets go */
+  warm(w, s, P, dt, v) {
+    if (w.tireOff || w.gone) return; const load = SPEC.mass * 2.45, out = this.airT ?? 20, wet = s.surf?.film || s.surf?.kind === 'wet' ? 2.4 : /snow|ice/.test(s.surf?.kind || '') ? 3 : 1; s.tT += dt * (P / (load * .42) + v * .055 - (s.tT - out) * (.028 + .0011 * v) * wet); s.tT = clamp(s.tT, out - 5, 330);
+    if (!this.aid || SPEC.tracks) return; const hard = this.aid > 1 ? 3 : 1; s.tread = Math.min(1, s.tread + dt * hard * P / (load * 9000) * (s.tT > 150 ? 1 + (s.tT - 150) * .03 : 1)); s.cook = s.tT > 285 || s.tread >= 1 ? (s.cook || 0) + dt * hard : 0;
+    if (s.cook > 2.2 && w.pressure > .9 && !w.leak) { s.cook = 0; w.leak = 9; this.popped = w; }
+  }
   step(dt, inp) {
     if (SPEC.bike) return ride(this, dt, inp, SPEC, ORIGIN_Y); if (SPEC.tank) return tankDrive(this, dt, inp, SPEC, ORIGIN_Y); if (SPEC.plane === 'heli') return hover(this, dt, inp, SPEC, ORIGIN_Y); if (SPEC.plane) return fly(this, dt, inp, SPEC, ORIGIN_Y);
     const { chassis, car } = this, c = car.comp; this.dv = this.drive(); const [DF, DR, DC] = this.dv, two = [0, 1, 2, 3].filter(i => this.driven(i));
@@ -147,7 +155,7 @@ export class Vehicle {
         const need = top - hit.timeOfImpact + Math.sqrt(Math.max(0, r * r - o * o));
         if (need > best) { best = need; s.normal.copy(n); s.point.copy(from).addScaledVector(up, -hit.timeOfImpact); s.contactTilt = Math.asin(clamp(o / r, -.7, .7)); }
       }
-      const x = best - hy;
+      const x = best - hy - (this.dips && best > -1e8 ? this.dips(s.point, i, s, kmh) : 0);
       if (x < -SPEC.travelDown) { s.x = Math.max(-SPEC.travelDown, s.x - 1.6 * dt); s.hub = hy + s.x; return; }
       s.on = true; s.x = x;
       const vel = s.was ? clamp((x - s.px) / dt, -4, 4) : clamp(-V().copy(lin).add(V().copy(ang).cross(s.point.clone().sub(com))).dot(up), 0, 4);
@@ -170,8 +178,8 @@ export class Vehicle {
       const f = fwd.clone().applyAxisAngle(up, s.steer); if (s.on) f.addScaledVector(s.normal, -f.dot(s.normal)).normalize();
       const side = V().crossVectors(f, s.on ? s.normal : up).normalize();
       const v = lin.clone().add(ang.clone().cross(s.point.clone().sub(com)));
-      const F0 = SPEC.mass * g / 4, wear = w.tireOff ? .38 : w.pressure < .6 ? .62 - .12 * w.wear : 1 - .05 * w.wear;
-      let mu = SPEC.mu * (1 - .07 * clamp(s.load / F0 - 1, -1, 2.5)) * wear * (w.front ? 1 : 1.12 * SPEC.rearMu) * (s.cK || 1); if (!w.front && this.handP > .1) mu *= .90; if (s.on && this.surface) { s.surf = this.surface(s.point, i, f, ax_(i), dt); mu *= s.surf.g; if (s.surf.road === 3) mu = SPEC.mudMu * s.surf.g * wear * (w.front ? 1 : 1.03); } else s.surf = null;
+      const F0 = SPEC.mass * g / 4, feel = this.tire(s), wear = w.tireOff ? .38 : w.pressure < .6 ? .62 - .12 * w.wear : 1 - .05 * w.wear;
+      let mu = SPEC.mu * (1 - .07 * clamp(s.load / F0 - 1, -1, 2.5)) * wear * feel * (w.front ? 1 : 1.12 * SPEC.rearMu) * (s.cK || 1); if (!w.front && this.handP > .1) mu *= .90; if (s.on && this.surface) { s.surf = this.surface(s.point, i, f, ax_(i), dt); mu *= s.surf.g; if (s.surf.road === 3) mu = SPEC.mudMu * s.surf.g * wear * (w.front ? 1 : 1.03); } else s.surf = null;
       return { w, s, f, side, vx: s.on ? v.dot(f) : 0, vy: s.on ? v.dot(side) : 0, mu, r: this.radius(w, s) + (w.tireOff ? 0 : .010), Fx: 0, Fy: 0 };
     });
 
@@ -227,7 +235,7 @@ export class Vehicle {
 
     // ---- apply everything to the body ----
     for (const t of T) {
-      if (!t) continue; const { w, s } = t; s.spin += s.omega * dt; { const P = s.on ? s.slip * Math.hypot(t.Fx, t.Fy) : 0; s.hot = clamp(s.hot + dt * (P / 42000 - .55 * s.hot), 0, 1.5); } s.Fx = t.Fx; s.Fy = t.Fy;
+      if (!t) continue; const { w, s } = t; s.spin += s.omega * dt; { const P = s.on ? s.slip * Math.hypot(t.Fx, t.Fy) : 0; s.hot = clamp(s.hot + dt * (P / 42000 - .55 * s.hot), 0, 1.5); this.warm(w, s, P, dt, kmh); } s.Fx = t.Fx; s.Fy = t.Fy;
       if (!s.on) { s.slip = 0; s.rho = 0; continue; }
       const J = s.normal.clone().multiplyScalar(s.load).addScaledVector(t.f, t.Fx).addScaledVector(t.side, t.Fy).multiplyScalar(dt);
       chassis.applyImpulseAtPoint(J, s.point, true);
@@ -245,7 +253,7 @@ export class Vehicle {
     // ---- stability control: brakes one side to stop the tail coming round. Lets a handbrake slide hang out further, weakens with speed, off with the assists ----
     const beta = Math.atan2(vR, Math.max(3, Math.abs(vF))), hold = this.handT < 2.6 || (this.beta > .42 && inp.gas); this.beta = Math.abs(beta); this.betaS = beta; this.esc = 0;
     if (this.assists && kmh > 3 && W.filter(s => s.on).length > 2 && ang.y * beta > 0) {
-      const lim = hold ? .40 + .25 * (SPEC.lockA - .5) : .085 + .045 * (this.tame || 0), over = clamp((Math.abs(beta) - lim) / .22, 0, 1), fade = clamp(1.25 - (kmh - 30) / 22, .22, 1); this.esc = over * fade;
+      const lim = (hold ? .40 + .25 * (SPEC.lockA - .5) : .085 + .045 * (this.tame || 0)) * (this.aid ? 1 : .7), over = clamp((Math.abs(beta) - lim) / .22, 0, 1), fade = clamp(1.25 - (kmh - 30) / 22, .22, 1); this.esc = over * fade;
       chassis.applyTorqueImpulse(up.clone().multiplyScalar(-Math.sign(ang.y) * Math.min(Math.abs(ang.y) * 11000, hold ? 15000 : 8200) * this.esc * dt), true);
     }
 
