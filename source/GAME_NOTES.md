@@ -81,7 +81,7 @@ Admins are the list `ADMINS` in `src/net/names.js`; the key of each comes from t
 - [ ] 3 One seamless city: first half live (v35). LEFT: borders city-suburb-forest-mountain-airfield, world edge (far shore, distant suburbs, hills in haze), extra detail in alleys, rooftops, under bridges, warehouses with blank walls, shop interiors
   - ORDER asked for by the user on Dec 28: 3 (wrap up), 9, 4, 6, then 5, 7, 8, 10, 11 and the rest of 3. Publish after each. Keep usage low: few pictures, short tests.
 - [x] 4 Clouds, sky, flying, helicopter. LEFT: rain curtains seen from afar could be stronger, cockpit dials of the helicopter are the Cessna's
-- [ ] 5 Buildings that crumble
+- [x] 5 Buildings that crumble (`ruin/shatter.js` Tumble + shards, `dustcloud.js`, `strike()` = pieces hit cars/people by weight and speed, `Ruins.after()` = cracks spread and bays drop later, `dusty()` = drivers creep with lights on). Rebuilds are spread out: one hit shell, one pile, 4 shards per step. LEFT: wood/steel/brick could differ more in how they break, loose slabs (not the rubble piles) can lie differently for two players, falling pieces do not dent the elevated tracks by themselves
 - [ ] 6 Realistic driving and weight
 - [ ] 7 Graphics
 - [ ] 8 Paint shades

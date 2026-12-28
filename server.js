@@ -3872,7 +3872,7 @@ var import_websocket = __toESM(require_websocket(), 1);
 var import_websocket_server = __toESM(require_websocket_server(), 1);
 
 // src/net/build.js
-var BUILD = "50fa1eaa9cf1";
+var BUILD = "4ec57e2dbef5";
 
 // src/net/places.js
 var SPEED_PTS = [[-120, 100], [-20, 100], [80, 100], [150, 96], [208, 72], [238, 22], [232, -40], [206, -96], [170, -148], [166, -204], [148, -262], [92, -306], [10, -330], [-100, -340], [-210, -336], [-310, -326], [-384, -304], [-418, -256], [-396, -208], [-338, -196], [-262, -200], [-196, -186], [-160, -146], [-168, -98], [-218, -66], [-292, -66], [-372, -60], [-446, -34], [-484, 20], [-470, 72], [-414, 98], [-330, 100], [-220, 100]];
@@ -10866,6 +10866,11 @@ var Ruins = class {
         this.tell({ t: "cut", b: id, c: cut, p: pan, k: kind, x: +x.toFixed(1), y: +y.toFixed(1), z: +z2.toFixed(1) });
       }
       if (cut.length || kind !== "shot") s.busy = Math.max(s.busy, 1);
+      if (cut.length > 1 && b.h > 7 && !s.slow && (s.aft || 0) < 3) {
+        s.slow = 1;
+        s.aft = (s.aft || 0) + 1;
+        this.later(7 + Math.random() * 16, () => this.after(id, s));
+      }
       if (b.fuel && kind !== "shot" && E > 250 && !s.blown && y < 7) {
         s.blown = 1;
         this.later(0.5, () => {
@@ -10876,6 +10881,47 @@ var Ruins = class {
     }
     if (any) this.idle = 0;
     return any;
+  }
+  /** some time later: cracks have run on along the walls, and a bay at the edge of the hole lets go */
+  after(id, s) {
+    s.slow = 0;
+    if (!s.left || this.S.get(id) !== s) return;
+    const b = s.b, A2 = b.nx * b.nz, edge = [], P = [];
+    for (let c = 0; c < b.n; c++) {
+      if (!s.on[c]) continue;
+      const i = c % b.nx, k = c % A2 / b.nx | 0, gone = [i > 0 ? c - 1 : -1, i < b.nx - 1 ? c + 1 : -1, k > 0 ? c - b.nx : -1, k < b.nz - 1 ? c + b.nx : -1, c - A2].filter((q) => q >= 0 && b.in[q] && !s.on[q]).length;
+      if (!gone) continue;
+      edge.push([gone + (1 - s.hp[c]) * 2 + (c * 7919 >>> 0) % 97 / 97, c]);
+      for (let q = 0; q < 4 && P.length < 60; q++) if (outside(b, c, q)) for (let h = 0; h < b.side[q]; h++) {
+        const p = c * 8 + q * 2 + h, w = s.wall.get(p) || { hp: 1, s: 0 };
+        if (w.s < 2) {
+          w.s = 2;
+          w.hp = Math.min(w.hp, 0.5);
+          s.wall.set(p, w);
+          P.push(p, 2);
+        }
+      }
+    }
+    if (!edge.length) return;
+    edge.sort((a, q) => q[0] - a[0] || a[1] - q[1]);
+    const L = edge.slice(0, Math.min(4, 1 + edge.length / 8 | 0)).map((e) => e[1]);
+    if (P.length) {
+      const w = where(b, L[0]);
+      this.tell({ t: "cut", b: id, c: [], p: P, k: "creak", x: +w[0].toFixed(1), y: +w[1].toFixed(1), z: +w[2].toFixed(1) });
+    }
+    this.later(1.2, () => {
+      if (this.S.get(id) !== s) return;
+      const D = L.filter((c) => s.on[c]);
+      if (!D.length) return;
+      for (const c of D) this.kill(s, c);
+      this.tell({ t: "drop", b: id, c: D, f: 1 });
+      s.busy = 1;
+      if ((s.aft || 0) < 3 && Math.random() < 0.5) {
+        s.slow = 1;
+        s.aft++;
+        this.later(10 + Math.random() * 25, () => this.after(id, s));
+      }
+    });
   }
   kill(s, c) {
     s.on[c] = 0;
@@ -12245,6 +12291,13 @@ var Drivers = class {
         return -Math.max(2.4, c.v * 1.4) * (c.v > 0.05 ? 1 : 0.5);
       }
     }
+    c.fog = 0;
+    if (this.murk) {
+      for (const m of this.murk) if (Math.hypot(c.pos.x - m.x, c.pos.z - m.z) < m.r) {
+        c.fog = 1;
+        lim = Math.min(lim, 4.5 * c.drv);
+      }
+    }
     if (c.halt > 0) {
       c.halt -= dt;
       c.hz = 1;
@@ -12431,6 +12484,11 @@ var Drivers = class {
       return -brake;
     }
     return -brake * 1.5;
+  }
+  /** dust lies over the streets for a while: drivers creep through it with their lights on */
+  dusty(x, z2, r, T2) {
+    (this.murk ||= []).push({ x, z: z2, r, t: this.t + T2 });
+    this.murk = this.murk.filter((m) => m.t > this.t).slice(-6);
   }
   /** a bang, a crash or a building coming down: what lies ahead makes people brake and swerve, what is behind makes them hurry */
   scare(x, z2, r, k) {
@@ -12909,15 +12967,18 @@ var Life = class extends Drivers {
     if (!blowOk(m.h) || !v3(m.x, 9e3) || !v3(m.v, 160) || !v3(m.w, 80) || !nums(m.q, 4, 1.01) || Math.abs(hyp(...m.q) - 1) > 0.1 || !Number.isInteger(m.id)) return;
     const c = this.id.get(m.id) || (m.id >= PARK0 ? this.parked(m.id) : null), S2 = p.at || p.st;
     if (!c || !S2) return p.send({ t: "nx", id: m.id });
-    const reach = m.g ? 460 : 45 + hyp(...S2.v) * 0.6;
+    const no2 = () => {
+      if (c.pk && !c.loose) c.gone = 1;
+    }, dust = this.murk?.some((q) => q.t > this.t && hyp(q.x - c.pos.x, q.z - c.pos.z) < q.r), reach = m.g || dust ? 460 : 45 + hyp(...S2.v) * 0.6;
     if (hyp(m.x[0] - S2.x, m.x[2] - S2.z) > reach || hyp(m.x[0] - c.pos.x, m.x[2] - c.pos.z) > 14 + Math.max(c.v, hyp(...S2.v)) * 0.5) {
+      no2();
       p.refused = (p.refused || 0) + 1;
       p.life.drop.push(c.id);
       return p.send({ t: "nx", id: m.id });
     }
     p.nhN = Math.min(30, (p.nhN ?? 30) + (now - (p.nhT || now)) / 1e3 * 12);
     p.nhT = now;
-    if (p.nhN < 1) return;
+    if (p.nhN < 1) return no2();
     p.nhN--;
     if (c.own && c.own !== p.id && now - c.hitAt < 700 && this.home.players.get(c.own)?.ws) {
       p.life.drop.push(c.id);
@@ -13685,6 +13746,8 @@ var Life = class extends Drivers {
     this.last[kind] = { t: this.t, x, z: z2 };
     this.scareFolk(x, z2, K[0], K[1]);
     this.scare(x, z2, K[0] * 0.8, K[1]);
+    if (kind === "fall") this.dusty(x, z2, Math.min(150, 40 + 45 * w), 55);
+    if (this.murk?.length) this.murk = this.murk.filter((m) => m.t > this.t);
     this.alarm = { x, z: z2, t: this.t };
     let I = null, D = 60;
     for (const i of this.jobs) {
@@ -13863,6 +13926,10 @@ var Life = class extends Drivers {
     };
     for (const c of this.cars) {
       if (c.gone) continue;
+      if (!c.seg && c.mode !== "loose") {
+        c.gone = 1;
+        continue;
+      }
       if (c.mode === "loose") {
         c.stale += dt;
         if (c.own && (!this.home.players.get(c.own)?.ws || this.t - (c.heard || this.t) > 4 && this.t - c.hitAt / 1e3 % 43200 > 4)) this.rest(c);
@@ -15634,7 +15701,7 @@ setInterval(() => {
   }
 }, 1e3 / RATE / 2);
 function restore(r, e) {
-  log("server", r.id, "crashed:", e.message, "- restoring");
+  log("server", r.id, "crashed:", e.message, "- restoring", String(e.stack).split("\n").slice(1, 4).join(" ").replace(/\s+/g, " ").slice(0, 260));
   let n;
   if (r.auto) n = makeAuto(r.k);
   else n = makeOwn({ id: r.id, kind: r.kind, name: r.name, cap: r.cap, code: r.code, ownerToken: r.ownerToken, ownerId: r.ownerId, ownerName: r.ownerName, set: r.set, banned: [...r.banned] });
@@ -15709,6 +15776,14 @@ var web = import_node_http.default.createServer((q, a) => {
       a.end(JSON.stringify(r));
     });
     return;
+  }
+  if (TEST && u.pathname === "/test/bomb") {
+    const r = rooms.get(u.searchParams.get("id")), g = (k) => +u.searchParams.get(k);
+    if (r) {
+      r.ruin.hit(g("x"), g("y"), g("z"), "bomb", g("e"), [0, 0, -1]);
+      r.tellRuin();
+    }
+    return J2({ ok: !!r });
   }
   if (TEST && u.pathname === "/test/crash") {
     const r = rooms.get(u.searchParams.get("id"));

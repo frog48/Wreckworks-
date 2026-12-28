@@ -97,6 +97,7 @@ export class Drivers {
   // ---------- one driver, one moment ----------
   drive(c, dt) {
     const S = c.T.S, L = c.seg, end = L.len - c.d, mu = this.grip(c); const st = this.style; let lim = L.v * c.drv * [.88, 1, 1.15][st] * (L.e?.cls === 'hwy' ? [1.10, 1.04, .98, .92][L.k] : 1); if (L.vm) { const i = Math.floor(c.d / 6); for (let k = 0; k < 5; k++) lim = Math.min(lim, (L.vm[Math.min(L.vm.length - 1, i + k)] || lim) * Math.min(1.08, c.drv) + k * 1.6); } if (!L.lane) lim = Math.min(L.v, 16) * lerp(.9, 1, c.drv - .5); lim *= clamp(.35 + .72 * mu, .45, 1) * (this.env.S.rain > .5 ? .92 : 1); if (c.car) lim *= clamp(c.fit * 1.1, .25, 1); const Du = c.duty; if (Du) { if (Du.s === 'go') lim = Math.min(lim * 1.45, 24); else if (Du.s !== 'leave') { const hf = L.lane && L.e.C.half; c.latT = hf ? Math.max(0, hf - c.T.HW - .5 - L.off) : 0; c.blinkL = c.blinkR = 0; c.a_ = 1; return -Math.max(2.4, c.v * 1.4) * (c.v > .05 ? 1 : .5); } }
+    c.fog = 0; if (this.murk) for (const m of this.murk) if (Math.hypot(c.pos.x - m.x, c.pos.z - m.z) < m.r) { c.fog = 1; lim = Math.min(lim, 4.5 * c.drv); }
     if (c.halt > 0) { c.halt -= dt; c.hz = 1; if (c.halt <= 0) c.hz = 0; return -6.5 * mu; } if (c.rush > 0) { c.rush -= dt; lim = Math.min(lim * 1.6, 25); }
     c.yieldT = Math.max(0, (c.yieldT || 0) - dt); if (!c.siren && this.sirens?.length) for (const q of this.sirens) { const dx = c.pos.x - q.pos.x, dz = c.pos.z - q.pos.z, dd = dx * dx + dz * dz; if (dd > 3000) continue; const al = dx * Math.cos(q.yaw) - dz * Math.sin(q.yaw), la = Math.abs(dx * Math.sin(q.yaw) + dz * Math.cos(q.yaw)); if (al > 2 && la < 9) c.yieldT = 1.4; }
     if (c.yieldT > 0) lim = Math.min(lim, 3.2);
@@ -125,6 +126,8 @@ export class Drivers {
     if (c.mind !== 'drive') want = this.shaken(c, dt, want, brake); return clamp(want, -hard, acc);
   }
   shaken(c, dt, want, brake) { c.hz = 1; c.mt -= dt; if (c.mind === 'shock') { if (c.mt < 0) { c.mind = c.fit < .02 ? 'dead' : 'pull'; c.mt = rand(9, 20); } return -brake * 1.6; } if (c.mind === 'pull') { const wide = c.seg.lane && c.seg.e.C; c.latT = wide ? Math.max(0, wide.half - c.T.HW - .35 - c.seg.off) : 0; if (c.seg.lane && c.seg.len - c.d < 22) c.latT = 0; if (c.v < .3 && Math.abs(c.lat - c.latT) < .5) { c.mind = 'parkup'; c.mt = rand(12, 35); } return c.d > c.seg.len - 16 ? Math.min(want, 3.5 - c.v) : Math.abs(c.lat - c.latT) > .5 ? Math.min(want, 4 - c.v) : -brake; } if (c.mind === 'parkup') { if (c.mt < 0 && c.fit > .4) { c.mind = 'drive'; c.latT = 0; c.hz = 0; } return -brake; } return -brake * 1.5; }
+  /** dust lies over the streets for a while: drivers creep through it with their lights on */
+  dusty(x, z, r, T) { (this.murk ||= []).push({ x, z, r, t: this.t + T }); this.murk = this.murk.filter(m => m.t > this.t).slice(-6); }
   /** a bang, a crash or a building coming down: what lies ahead makes people brake and swerve, what is behind makes them hurry */
   scare(x, z, r, k) {
     if (this.share) return;
