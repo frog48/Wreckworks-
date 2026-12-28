@@ -3868,7 +3868,7 @@ var import_websocket = __toESM(require_websocket(), 1);
 var import_websocket_server = __toESM(require_websocket_server(), 1);
 
 // src/net/build.js
-var BUILD = "78da12a40121";
+var BUILD = "79a3422d6dcd";
 
 // src/net/places.js
 var SPEED_PTS = [[-120, 100], [-20, 100], [80, 100], [150, 96], [208, 72], [238, 22], [232, -40], [206, -96], [170, -148], [166, -204], [148, -262], [92, -306], [10, -330], [-100, -340], [-210, -336], [-310, -326], [-384, -304], [-418, -256], [-396, -208], [-338, -196], [-262, -200], [-196, -186], [-160, -146], [-168, -98], [-218, -66], [-292, -66], [-372, -60], [-446, -34], [-484, 20], [-470, 72], [-414, 98], [-330, 100], [-220, 100]];
@@ -4208,6 +4208,21 @@ var ARMABLE = ["light92", "light04", "raptor", "srt10", "silverado", "tacoma", "
 var adminOnly = (id, cfg) => ADMIN_CARS.includes(id) || !!cfg && ADMIN_SLOTS.some((k) => k in cfg && cfg[k] !== "none" && cfg[k] !== "stock" && k !== "armfin") || !!cfg && Object.keys(cfg).some((k) => k !== "plateText" && /^adm/i.test(String(cfg[k])));
 var GUN = { rate: 9, reach: 420, y: [-3.2, 3.2], p: [-0.3, 1] };
 var SHELL = { gap: 1900, reach: 950 };
+var GUNS = {
+  lmg: { name: "Light machine gun", rate: 14, d: 0.55, a: 0.4, e: 3, heat: 95e-4, cool: 0.06, belt: 300, load: 2.6, kick: 9, shake: 0.5, spread: 1.15, reach: 380, pitch: 1.5, vol: 0.62, flash: 0.6, tip: 1.12, kg: 180 },
+  m2: { name: "Standard machine gun", rate: 9, d: 1, a: 1, e: 6, heat: 0.0135, cool: 0.08, belt: 200, load: 3.5, kick: 26, shake: 1, spread: 1, reach: 420, pitch: 1, vol: 1, flash: 1, tip: 1.45, kg: 240 },
+  hmg: { name: "Heavy machine gun", rate: 4.6, d: 2.5, a: 3.4, e: 24, heat: 0.033, cool: 0.085, belt: 100, load: 4.6, kick: 78, shake: 2.4, spread: 0.8, reach: 520, pitch: 0.62, vol: 1.25, flash: 1.7, tip: 1.92, kg: 340 },
+  mini: { name: "Minigun", rate: 30, d: 0.5, a: 0.32, e: 3, heat: 0.0145, cool: 0.15, belt: 900, load: 5, kick: 11, shake: 0.55, spread: 1.7, reach: 400, pitch: 1.25, vol: 0.55, flash: 0.8, tip: 1.16, spin: 0.75, kg: 300 },
+  gl: { name: "Grenade launcher", rate: 1.6, d: 3, a: 4, e: 1100, heat: 0.055, cool: 0.07, belt: 24, load: 5, kick: 60, shake: 1.6, spread: 1.2, reach: 300, pitch: 0.8, vol: 0.9, flash: 0.8, tip: 0.98, nade: 5, kg: 260 }
+};
+var isGun = (k) => Object.hasOwn(GUNS, k);
+var ARMOR = { none: { lvl: 0, take: 1, need: 13, kg: 0, thin: 1 }, light: { lvl: 1, take: 0.75, need: 6, kg: 620, thin: 1, wear: 0.017 }, heavy: { lvl: 2, take: 0.5, need: 13, kg: 1650, thin: 1, wear: 0.012, hold: 1 }, max: { lvl: 3, take: 0.2, need: 60, kg: 3400, thin: 0.6, wear: 0.0115 } };
+var ARMOR_AT = [ARMOR.none, ARMOR.light, ARMOR.heavy, ARMOR.max];
+var armorOf = (cfg) => Object.hasOwn(ARMOR, cfg?.armor) ? ARMOR[cfg.armor] : ARMOR.none;
+var hitPower = (gun, armor, n = 1) => {
+  const G = GUNS[gun] || GUNS.m2, A2 = armor || ARMOR.none;
+  return [+(G.d * n).toFixed(3), +(G.a * n * 13 / A2.need * (G.a < 0.9 ? A2.thin : 1)).toFixed(3)];
+};
 var cleanName = (s, max = 18, or = "Driver") => {
   s = String(s ?? "").normalize("NFKC").replace(/[^\p{L}\p{N} _.'!&#+-]/gu, "").replace(/\s+/g, " ").trim().slice(0, max).trim();
   return s.length < 2 || /(f+u+c+k|s+h+i+t|n+i+g+g|f+a+g+g?o?t|c+u+n+t|r+e+t+a+r+d|n+a+z+i|h+i+t+l+e+r|r+a+p+e|p+e+n+i+s|v+a+g+i+n)/i.test(s.replace(/[^\p{L}\p{N}]/gu, "").replace(/0/g, "o").replace(/1/g, "i").replace(/3/g, "e")) ? or : s;
@@ -10501,7 +10516,7 @@ var MATERIAL = [
   { name: "steel", glass: 3, wall: 70, bay: 2500, t: 0.2, sf: 1.85 },
   { name: "metal", glass: 3, wall: 55, bay: 240, t: 0.06, sf: 2 }
 ];
-var HIT = { shot: [0.25, 0.6], car: [1.3, 3], truck: [1.6, 5], bus: [2.1, 8], tank: [2, 6], cannon: [2.6, 11], rocket: [2.4, 10], seeker: [3.4, 13], bomb: [8, 34], plane: [4.5, 16], jet: [11, 60], debris: [5.5, 16], fuel: [9, 45] };
+var HIT = { shot: [0.25, 0.6], car: [1.3, 3], truck: [1.6, 5], bus: [2.1, 8], tank: [2, 6], cannon: [2.6, 11], rocket: [2.4, 10], seeker: [3.4, 13], bomb: [8, 34], plane: [4.5, 16], jet: [11, 60], debris: [5.5, 16], fuel: [9, 45], nade: [2, 7] };
 var SIDE = [[-1, 0], [1, 0], [0, -1], [0, 1]];
 var TICK = 0.1;
 var clamp5 = (v, a, b) => v < a ? a : v > b ? b : v;
@@ -11533,9 +11548,16 @@ var Room = class {
         if (!p.gun || far > (p.gun.reach || GUN.reach) + 160) return;
         E = Math.min(E, 80);
         break;
+      case "nade": {
+        const B = p.blows;
+        if (!B || !(B.nade > 0) || far > GUNS.gl.reach + 40) return;
+        B.nade--;
+        E = Math.min(E, GUNS.gl.e);
+        break;
+      }
       case "car":
         if (p.plane || far > 12 + sp * 0.3) return;
-        E = Math.min(E, kin(p.tank ? 62e3 : BIKES.includes(p.car?.id) ? 260 : 4600));
+        E = Math.min(E, kin(p.tank ? 62e3 : BIKES.includes(p.car?.id) ? 260 : 4600 + Math.max(0, armorOf(p.car?.cfg).kg - 1650)));
         break;
       case "tank":
         if (!p.tank || far > 14 + sp * 0.3) return;
@@ -11827,7 +11849,7 @@ var Room = class {
           p.stand = -1;
           p.standAt = 0;
         }
-        p.gun = p.jet ? { n: 8, t: Date.now(), rate: 24, reach: 1150 } : p.tank ? { n: 6, t: Date.now(), rate: 21 } : p.admin && ARMABLE.includes(m.id) && m.cfg.turret === "m2" ? { n: 6, t: Date.now() } : null;
+        p.gun = p.jet ? { n: 8, t: Date.now(), rate: 24, reach: 1150 } : p.tank ? { n: 6, t: Date.now(), rate: 21 } : p.admin && ARMABLE.includes(m.id) && isGun(m.cfg.turret) ? { n: 6, t: Date.now(), k: m.cfg.turret, rate: GUNS[m.cfg.turret].rate + 1, reach: GUNS[m.cfg.turret].reach } : null;
         p.car = { id: m.id, cfg: m.cfg };
         p.ver++;
         if (!same || !this.care.real || !this.care.mine(p)) this.care.take(p, m.id);
@@ -11858,14 +11880,15 @@ var Room = class {
       case "gun": {
         const G = p.gun, now = Date.now();
         if (!G || !Number.isFinite(m.y) || !Number.isFinite(m.p)) return;
-        G.n = Math.min(8, G.n + (now - G.t) / 1e3 * (G.rate || GUN.rate + 1));
+        G.n = Math.min(Math.max(8, (G.rate || 0) * 0.5), G.n + (now - G.t) / 1e3 * (G.rate || GUN.rate + 1));
         G.t = now;
         const s = [];
-        for (const h of Array.isArray(m.s) ? m.s.slice(0, 5) : []) {
+        for (const h of Array.isArray(m.s) ? m.s.slice(0, 7) : []) {
           if (G.n < 1) break;
           if (!Array.isArray(h) || h.length !== 4 || !h.every(Number.isFinite) || !p.st || Math.hypot(h[0] - p.st.x, h[2] - p.st.z) > (G.reach || GUN.reach) + (p.jet ? 160 : 30)) continue;
           G.n--;
-          G.left = Math.min(12, (G.left || 0) + 1);
+          if (G.k === "gl") (p.blows ||= {}).nade = Math.min(4, (p.blows.nade || 0) + 1);
+          G.left = Math.min(G.rate > 20 ? 30 : 12, (G.left || 0) + 1);
           s.push(h.map((v) => +v.toFixed(2)));
         }
         G.on = m.on ? 1 : 0;
@@ -11946,10 +11969,11 @@ var Room = class {
           }
         }
         if (!q || q === p && !e || !st || Math.hypot(p.st.x - st.x, p.st.z - st.z) > (G.reach || GUN.reach) + (p.jet ? 160 : 20)) return;
-        G.left--;
+        const n = Number.isInteger(m.n) ? Math.max(1, Math.min(8, m.n, Math.floor(G.left))) : 1;
+        G.left -= n;
         if (!e) q.shotAt = Date.now();
-        p.hitsMade = (p.hitsMade || 0) + 1;
-        return q.send({ t: "shot", id: p.id, p: m.p, d: m.d, ...e ? { e } : {} });
+        p.hitsMade = (p.hitsMade || 0) + n;
+        return q.send({ t: "shot", id: p.id, p: m.p, d: m.d, w: hitPower(G.k, e ? null : armorOf(q.car?.cfg), n), ...e ? { e } : {} });
       }
       // a car says it is burning, or has blown up. Only one that was really shot, or stood beside one that blew up, can
       case "burn":
