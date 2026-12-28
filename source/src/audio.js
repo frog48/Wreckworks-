@@ -83,12 +83,12 @@ export class Sound {
     this.whine('squeal', (760 + 280 * q) * (1 + this.wob * .16), clamp(q - .2, 0, 1) * .05 * soft, { harm: .85, n: 9, q: 5, formant: 1.25, noise: .8, am: 38 + 30 * q, depth: .3, wander: .03, bus: this.fx }); set(this.burn.g.gain, clamp(s.burn || 0, 0, 1) * .5); set(this.rim.g.gain, clamp(s.scrape, 0, 1) * .4);
   }
   burst(type, f0, f1, q, gain, dur, at = 0, rate = 1, bus) {
-    if (!this.c || this.c.state !== 'running' || this.busy > 46) return; const c = this.c, t = c.currentTime + at, s = c.createBufferSource(), fl = c.createBiquadFilter(), g = c.createGain(); s.buffer = this.noise; s.playbackRate.value = rate * rand(.8, 1.25); fl.type = type; fl.Q.value = q; fl.frequency.setValueAtTime(f0 * rand(.85, 1.2), t); fl.frequency.exponentialRampToValueAtTime(Math.max(30, f1 * rand(.8, 1.2)), t + dur);
+    if (!Number.isFinite(f0 + f1 + q + gain + dur + at + rate)) return; if (!this.c || this.c.state !== 'running' || this.busy > 46) return; const c = this.c, t = c.currentTime + at, s = c.createBufferSource(), fl = c.createBiquadFilter(), g = c.createGain(); s.buffer = this.noise; s.playbackRate.value = rate * rand(.8, 1.25); fl.type = type; fl.Q.value = q; fl.frequency.setValueAtTime(f0 * rand(.85, 1.2), t); fl.frequency.exponentialRampToValueAtTime(Math.max(30, f1 * rand(.8, 1.2)), t + dur);
     g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(gain, t + .003); g.gain.exponentialRampToValueAtTime(.0008, t + dur); s.connect(fl).connect(g).connect(bus || this.fx); this.busy++; s.onended = () => this.busy--; s.start(t, Math.random() * 1.5, dur + .05);
   }
   /** something struck: it rings in several inharmonic modes that fade at different rates. `plain` gives just one (glass tinkles). */
   ring(f, gain, dur, at = 0, bus, plain) {
-    if (!this.c || this.c.state !== 'running' || this.busy > 46) return; const c = this.c, t = c.currentTime + at, lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = Math.min(9000, f * 7); lp.connect(bus || this.fx); this.busy++; let first = true;
+    if (!Number.isFinite(f + gain + dur + at)) return; if (!this.c || this.c.state !== 'running' || this.busy > 46) return; const c = this.c, t = c.currentTime + at, lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = Math.min(9000, f * 7); lp.connect(bus || this.fx); this.busy++; let first = true;
     for (const [r, a, d] of plain ? [MODES[0]] : MODES) { const o = c.createOscillator(), g = c.createGain(); o.frequency.value = f * r * rand(.992, 1.008); g.gain.setValueAtTime(gain * a, t); g.gain.exponentialRampToValueAtTime(.0006, t + Math.max(.02, dur * d)); o.connect(g).connect(lp); if (first) { o.onended = () => this.busy--; first = false; } o.start(t); o.stop(t + dur * d + .02); }
   }
   /** the low thump of a heavy body hitting something */
