@@ -1,6 +1,6 @@
 // The C5: bricks, bonds, large panels on real mounts, hinges, permanent deformation, glass, mechanical damage.
 import { ARMOR_AT } from './net/rules.js';
-import { addBelt } from './hero/rear.js';
+import { twin, addBelt } from './hero/rear.js';
 import * as THREE from 'three';
 import { wheelSlots, WHEEL_SLOTS } from './dirt.js';
 import { BIKE_AREAS, knock, feel, fit } from './bike/rig.js';
@@ -189,7 +189,7 @@ outgoingLight=mix(outgoingLight,vec3(.86,.93,.96)*(.25+.75*clamp(dot(outgoingLig
       const mesh = new THREE.Mesh(g, mat); mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false;
       (part.kind === 'tire' || part.kind === 'caliper' ? root : spin).add(mesh); (meshes[part.kind] ||= []).push({ mesh, base: part.pos, idx: part.idx, m: part.m, own: part.kind === 'tire' });
     }
-    if (w.belt) addBelt(root, spin, { ...w.belt }, Math.sign(w.p[2]), this.model.materials); this.inner.add(root); const wk = this.body.wk || 1; if (wk !== 1) root.scale.setScalar(wk);
+    if (w.six) twin(root, spin, -w.six, w.belt, Math.sign(w.p[2]), this.model.materials); if (w.belt) addBelt(root, spin, { ...w.belt }, Math.sign(w.p[2]), this.model.materials); this.inner.add(root); const wk = this.body.wk || 1; if (wk !== 1) root.scale.setScalar(wk);
     return { name: w.name, home: V(...w.p), front: w.p[0] > 0, side: Math.sign(w.p[2]), root, spin, meshes, U, dents: [] };
   }
 

@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { swaps, looks, PANEL_LIST, PAINTS, SLOT, CARS, opt } from './parts.js';
 import { buildWheels, tireTexture } from './wheels.js';
+import { sixGap } from './hero/rear.js';
 import { ARMFIN } from './hero/armor.js';
 import { Hero } from './hero/hero.js';
 import { HKit } from './hero/body.js';
@@ -92,7 +93,7 @@ export class Builder {
   /** pieces fresh from the brick kit carry material names; the rest of the game uses numbers */
   named(L, key) { L.forEach((p, i) => { if (typeof p.subs[0]?.m === 'number') return; p.key ??= key + '/' + i; for (const s of p.subs) { const m = this.mi[s.m]; if (m === undefined) { console.warn('no material', s.m, p.id); s.m = this.mi.Trim; } else s.m = m; } }); return L; }
   assemble(c) {
-    this.dress(c); const list = [], out = new Map(), L = looks(c); let pool = this.gather(c);
+    if (c.duals === 'admfour' && c.rearx === 'none') c = { ...c, rearx: 'admdual' }; this.dress(c); const list = [], out = new Map(), L = looks(c); let pool = this.gather(c);
     for (const re of L.drop) pool = pool.filter(p => !re.test(p.id));
     for (const [re, k] of L.scale) { const hit = pool.filter(p => re.test(p.id)); if (!hit.length) continue; const C = [0, 1, 2].map(i => hit.reduce((a, p) => a + p.p0[i], 0) / hit.length); pool = pool.map(p => re.test(p.id) ? this.sized(p, k, C) : p); }
     const pl = this.plate(c); if (pl) pool.push(pl);
@@ -106,7 +107,7 @@ export class Builder {
       const q = { ...p, i: list.length, subs }; out.set(p.key, q.i); list.push(q);
     }
     wearCat(this, list, c, 'car');
-    if (this.def.gen) { const bonds = touching(list); this.bridge(list, bonds); return { materials: this.base.materials, dead: this.base.dead, pieces: list, bonds, wheels: catWheels(this, buildWheels(this, c), c), body: this.bodyNow(c), open: c.off.some(k => k !== 'skirtL' && k !== 'glassR') || /^(open|shaker)$/.test(c.hood) }; }
+    if (this.def.gen) { this.longer(list, c); const bonds = touching(list); this.bridge(list, bonds); return { materials: this.base.materials, dead: this.base.dead, pieces: list, bonds, wheels: catWheels(this, buildWheels(this, c), c), body: this.bodyNow(c), open: c.off.some(k => k !== 'skirtL' && k !== 'glassR') || /^(open|shaker)$/.test(c.hood) }; }
     const bonds = [], link = (a, b) => { const A = out.get(a), B = out.get(b); if (A === undefined || B === undefined) return; const x = list[A], y = list[B]; if (x.fixed && y.fixed) return; if (x.fixed) y.anchorBase = 1; else if (y.fixed) x.anchorBase = 1; else bonds.push([A, B]); };
     for (const [a, b] of this.base.bonds) link(a, b); const key = e => Array.isArray(e) ? e[0] + '/' + e[1] : e, used = new Set(list.filter(p => p.opt).map(p => this.ids[p.opt])); for (const i of used) for (const [a, b] of this.edges[i]) link(key(a), key(b));
     this.bridge(list, bonds);
@@ -142,6 +143,16 @@ export class GenBuilder extends Builder {
   }
   gather(c) { const L = this.hero.pieces(c, k => k === null ? this.c5.base.pieces : this.c5.option(k)); const fresh = L.filter(p => !this.nm.has(p)); this.named(fresh, 'g'); fresh.forEach(p => this.nm.add(p)); return L.slice(); }
   /** hinge points that move with the parts fitted */
-  bodyNow() { const b = this.def.body, f = this.hero.fans, D = this.def; if (D.tipAt) b.tips = [D.tipAt[0], D.tipAt[1], D.tipAt[2].length > 1 ? D.tipAt[2] : [D.tipAt[2][0], D.tipAt[2][0]]]; if (f) { b.piv.fanL = [f[0], f[1], -f[2]]; b.piv.fanR = [f[0], f[1], f[2]]; } return b; }
+  /** room for a second rear axle: all that lies behind the first one moves back, and what crosses it is drawn out, wheel arches, bed and shell alike */
+  longer(L, c) {
+    const D = this.def, G = sixGap(c, D.S, D.slots.find(s => s.id === 'wall')?.opts.find(q => q.id === c.wall)?.dR), x0 = D.base.axR; if (!G) return; const cap = D.body.turretCap, more = [];
+    const moved = (p, f) => { p.p0 = [f(p.p0[0]), p.p0[1], p.p0[2]]; p.subs = p.subs.map(s => { const pos = new Float32Array(s.pos); for (let i = 0; i < pos.length; i += 3) pos[i] = f(pos[i]); const k = { m: s.m, pos, idx: s.idx }; k.src = { m: s.src?.m ?? s.m, pos, idx: s.idx }; return k; }); };
+    for (const p of L) { if (/^(Turret|Gun)/.test(p.a)) continue; const h = p.half; if (/Axle|Susp|Differ|Brake|Hub/.test(p.a) && !/Front/.test(p.a) && Math.abs(p.p0[0] - x0) < .42 && h[0] < .30) { const q = { ...p, key: p.key + '~2', p0: p.p0.slice() }; moved(q, x => x - G); more.push(q); continue; } let lo = 9, hi = -9; for (const s of p.subs) for (let i = 0; i < s.pos.length; i += 3) { lo = Math.min(lo, s.pos[i]); hi = Math.max(hi, s.pos[i]); } if (lo >= x0) continue; if (hi <= x0) { moved(p, x => x - G); continue; } const a = p.p0[0]; moved(p, x => x < x0 ? x - G : x); p.p0[0] = a - G / 2; p.half = [h[0] + G / 2, h[1], h[2]]; }
+    if (cap && c.bedacc === 'cap' && c.turret && c.turret !== 'none' && Math.abs(cap[0] - x0) < .34) { const K = new HKit(), a = cap[0] - .33, b = cap[0] - G + (c.turret2 && c.turret2 !== 'none' ? .33 : -.33); if (a > b) K.box('Shell_Roof', 'bridge', '15', 'Yellow', (a + b) / 2, cap[1] - .10, 0, (a - b) / 2, .016, .345, { an: 1 }); more.push(...this.named(K.P, 'six')); }
+    for (const q of more) { q.i = L.length; q.subs = q.subs.map(s => ({ ...s, src: s.src || s })); L.push(q); }
+  }
+  bodyNow(c) { const b = this.def.body, O = this.def.body0 ||= { ...b }; this.tips_(b); const D = this.def, G = sixGap(c, D.S, D.slots.find(s => s.id === 'wall')?.opts.find(q => q.id === c.wall)?.dR), x0 = D.base.axR; if (!D.S) return b; const f = x => x < x0 + .01 ? x - G : x, arr = a => Array.isArray(a) ? [f(a[0]), ...a.slice(1)] : a;
+    const T = b.tips; Object.assign(b, { six: G, hulls: Object.fromEntries(Object.entries(O.hulls).map(([k, h]) => { const a = f(h[3] - h[0]), z = f(h[3] + h[0]); return [k, [(z - a) / 2, h[1], h[2], (z + a) / 2, h[4]]]; })), geo: { ...O.geo, tail: O.geo.tail - G, tailHit: O.geo.tailHit - G }, clampX: [O.clampX[0] - G, O.clampX[1]], tailX: O.tailX - G, plate: arr(O.plate), tips: G ? arr(T) : T, hl: O.hl + G / 2, cars: O.cars + G, blob: [O.blob[0] + G * 1.08, O.blob[1]], comp: { ...O.comp, exhaust: arr(O.comp.exhaust) }, panels: Object.fromEntries(Object.entries(O.panels).map(([k, p]) => [k, { ...p, mounts: p.mounts.map(m => [f(m[0]), ...m.slice(1)]) }])), gun2: O.turretCap && [O.turretCap[0] - G, O.turretCap[1], 0] }); return b; }
+  tips_() { const b = this.def.body, f = this.hero.fans, D = this.def; if (D.tipAt) b.tips = [D.tipAt[0], D.tipAt[1], D.tipAt[2].length > 1 ? D.tipAt[2] : [D.tipAt[2][0], D.tipAt[2][0]]]; if (f) { b.piv.fanL = [f[0], f[1], -f[2]]; b.piv.fanR = [f[0], f[1], f[2]]; } return b; }
 }
 export const TankBuilder = tankBuilder(Builder, touching), PlaneBuilder = planeBuilder(Builder, touching);

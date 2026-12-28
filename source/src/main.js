@@ -556,7 +556,7 @@ const hulls = Object.fromEntries(Object.entries(B0.hulls).map(([k, h]) => [k, sh
   setDay(0); repair(true); toStart();
 
   // ---- one car, three places: the garage, the shop and the road all show and use the same build ----
-  const ALWAYS = /^(catlook|catface|catart|catwheel|catin|stripe|roof|plate|plateText|wheel|wsize|rimw|width|wall|tire|lipfin|lug|brakes|rotor|flares|offF|offR|kit)$/, shape = c => {
+  const ALWAYS = /^(axles|duals|rearx|turret2|catlook|catface|catart|catwheel|catin|stripe|roof|plate|plateText|wheel|wsize|rimw|width|wall|tire|lipfin|lug|brakes|rotor|flares|offF|offR|kit)$/, shape = c => {
     if (parts.CAR.bike || parts.CAR.tank || parts.CAR.plane) return JSON.stringify([parts.CAR.id, ...parts.SLOTS.filter(s => s.opts && s.kind !== 'kit' && !/^(paint|finish)$/.test(s.id)).map(s => c[s.id])]); const g = { car: parts.CAR.id, off: [...c.off].sort(), halo: c.lights === 'halo' }; for (const s of parts.SLOTS) { if (s.kind === 'kit') continue; if (ALWAYS.test(s.id)) { g[s.id] = c[s.id]; continue; } if (!s.opts) continue; const O = parts.opt(c, s.id); if (O.mat || O.scale || O.drop || (s.id in parts.CAR.swap && c[s.id] !== parts.STOCK[s.id])) g[s.id] = c[s.id]; } g.roof = /body|carbon/.test(c.roof) ? c.roof : 'paint'; g.stripe = c.stripe !== 'none'; if (g.stripe) g.stripe = 1; return JSON.stringify(g); };
   let shown = shape(store.cfg), looks = store.cfg; looksNow = () => looks; play.dress(); document.body.classList.toggle('bike', !!car.bike); const garage = new Garage(renderer, car, low); garage.post = blur; garage.nozzle = () => looks.nozzle;
   /** put a build on the car. Only a change of parts rebuilds it; paint, tint and settings are changed in place */

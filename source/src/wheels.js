@@ -1,5 +1,5 @@
 // Wheels, tires, discs and calipers are generated from the chosen parts. Everything is built for the right-hand side and turned round for the left.
-import { dual, dualGap } from './hero/rear.js';
+import { sixGap, dual, dualGap } from './hero/rear.js';
 import { plain } from './hero/admin.js';
 import * as THREE from 'three';
 import { opt, CAR, looks } from './parts.js';
@@ -162,6 +162,7 @@ const memo = new Map();
 export function buildWheels(B, c0) {
   const c = plain(c0, B.def), rx = c0.rearx && c0.rearx !== 'none' ? c0.rearx : '';
   const D = B.def, wk = D.gen ? D.body.wk : 1, K = D.gen ? Math.max(.70, Math.min(1.24, ((D.rim + +c.wsize - 18) * .0127 + .009) / (.236 * wk))) : { 16: .87, 17: .935, 18: 1, 19: 1.055, 20: 1.11, 21: 1.165, 22: 1.21 }[c.wsize] || 1, up = (opt(c, 'wall').dR || 0) / wk, fl = (opt(c, 'flares').track || 0) + (opt(c, 'axleh').track || 0) + (opt(c, 'links').track || 0) + (opt(c, 'susp').track || 0), look = opt(c, 'tire').look || c.tire, lipM = opt(c, 'lipfin').mat?.[0][1], lugM = opt(c, 'lug').mat?.[0][1];
+  const six = D.gen ? sixGap(c0, D.S, opt(c, 'wall').dR) / wk : 0, ft = c0.duals === 'admfour';
   return B.base.wheels.map(w => {
     const front = w.p[0] > 0, ax = front ? 0 : 1, side = Math.sign(w.p[2]), hw = D.width(c, ax) / wk, hr = (D.gen ? D.hw0 / wk : .134) + (ax ? .006 : 0) + (opt(c, 'rimw').rim || 0) + (ax && opt(c, 'width').wideR ? .020 : 0), push = fl * (c.flares === 'rocket' && ax ? 1.15 : 1) + (ax ? c.offR : c.offF) / 1000, key = [B.car, c.wheel, look, c.brakes, c.rotor, hw, hr, up, front, side, K, lipM, lugM].join(); let parts = memo.get(key);
     if (!parts) {
@@ -169,7 +170,8 @@ export function buildWheels(B, c0) {
       if (design !== 'stock') for (const [s, k, m] of rim(design, hr, B, K, !!lipM)) if (s.i.length) parts.push(s.out(k, m === B.mi.RimLip && lipM ? B.mi[lipM] : m === B.mi.Graphite && lugM ? B.mi[lugM] : m, side));
       parts = [...parts, tire(look, hw, side, B, K, hr, up), ...brakes(c.brakes, c.rotor, front, side, B)]; memo.set(key, parts); if (memo.size > 40) memo.delete(memo.keys().next().value);
     }
-    if (rx && !front) { const gap = dualGap(D.hw0 || .15), k2 = key + rx; let q = memo.get(k2); if (!q) { q = rx === 'admdual' ? dual(parts, side, gap / wk) : parts.filter(p => p.kind !== 'tire' && p.kind !== 'rim'); memo.set(k2, q); } return { name: w.name, p: [w.p[0], w.p[1], w.p[2] + side * (push + (rx === 'admdual' ? gap : .05))], parts: q, tire: look, belt: rx === 'admtrack' ? { R: .36 + up, w: .40 / wk } : null }; }
-    return { name: w.name, p: [w.p[0], w.p[1], w.p[2] + side * push], parts, tire: look };
+    if (ft && front) { const gap = dualGap(D.hw0 || .15), k2 = key + 'ft'; let q = memo.get(k2); if (!q) memo.set(k2, q = dual(parts, side, gap / wk)); return { name: w.name, p: [w.p[0], w.p[1], w.p[2] + side * (push + gap)], parts: q, tire: look }; }
+    if (rx && !front) { const gap = dualGap(D.hw0 || .15), k2 = key + rx; let q = memo.get(k2); if (!q) { q = rx === 'admdual' ? dual(parts, side, gap / wk) : parts.filter(p => p.kind !== 'tire' && p.kind !== 'rim'); memo.set(k2, q); } return { name: w.name, p: [w.p[0], w.p[1], w.p[2] + side * (push + (rx === 'admdual' ? gap : .05))], parts: q, tire: look, six, belt: rx === 'admtrack' ? { R: .36 + up, w: .40 / wk, short: six ? 1 : 0 } : null }; }
+    return { name: w.name, p: [w.p[0], w.p[1], w.p[2] + side * push], parts, tire: look, six: front ? 0 : six };
   });
 }
