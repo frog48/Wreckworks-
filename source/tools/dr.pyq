@@ -1,0 +1,17 @@
+for p in P.values(): p.context.close()
+P.clear(); F=P['F']=page(b,'frog',w=700,h=400,admin=True); F.set_default_timeout(110000); F.evaluate("game.mode('drive')"); F.wait_for_timeout(1500); F.evaluate("game.manual(true)")
+ids=F.evaluate("Object.keys(game.parts.CARS).filter(k=>!game.parts.CARS[k].tank)"); ids=[i for i in ids if not __import__('re').search('f16|cessna|heli|bike|450|yz|crf|kx|rm|ktm',i)]; ids=['c5','ssilv']; print(ids, F.evaluate("[game.settings.v.aid, game.settings.v.counter]"))
+M="""async id=>{const g=game;g.settings.set('density',0,true);g.settings.set('parked',0,true);g.traffic.wipe();await g.switchCar(id);const V=g.veh||g.vehicle;const S=g.SPEC;if(S.plane||S.bike)return null;
+const lane=()=>{g.repair();{const n=g.traffic.net,L=n.lanes.filter(l=>l.e.cls==='hwy'&&!l.vm).sort((a,b)=>b.len-a.len)[0],p=n.pos(L,30,0,{});g.place(p.x,(p.y||0)+.9,p.z,Math.atan2(-p.tz,p.tx));window.DR=[p.tx,p.tz,L.len|0]}g.sim(1)};lane();const o={id,kg:S.mass|0,cg:+S.comY.toFixed(2),lift:+(-S.drop[0]).toFixed(2)};
+let t=0;while(V.speed<26.8&&t<25){g.sim(1/20,['w']);t+=.05}o.t60=+t.toFixed(1);lane();g.chassis.setLinvel({x:26.8*DR[0],y:0,z:26.8*DR[1]},true);V.w.forEach(s=>s.omega=26.8/S.R);V.engineW=250;g.sim(1/60);let x0=g.chassis.translation(); x0={x:x0.x,z:x0.z}; let x_=0,p=0,n=0;while(V.speed>.4&&n++<240){g.sim(1/30,['s']);const q=g.chassis.rotation();p=Math.max(p,Math.abs(2*(q.x*q.y+q.w*q.z)))}o.stop=+Math.hypot(g.chassis.translation().x-x0.x,g.chassis.translation().z-x0.z).toFixed(1);o.dive=+(p*57.3).toFixed(1);
+lane();g.chassis.setLinvel({x:17*DR[0],y:0,z:17*DR[1]},true);V.w.forEach(s=>s.omega=17/S.R);let r=0,a=0;for(let i=0;i<50;i++){g.sim(1/30,['d']);const q=g.chassis.rotation();const up=1-2*(q.x*q.x+q.z*q.z);r=Math.max(r,Math.acos(Math.min(1,up)));a=Math.max(a,Math.abs(V.latG))}o.roll=+(r*57.3).toFixed(1);o.g=+a.toFixed(2);o.tT=V.w.map(s=>s.tT|0).join();o.v=+V.speed.toFixed(1);return JSON.stringify(o)}"""
+for i in ids:
+    try: print(F.evaluate(M,i))
+    except Exception as e: print(i,str(e)[:300])
+
+F.evaluate("("+open('/tmp/ph.js').read()+")()"); F.evaluate("async()=>{await game.switchCar('c5');UIV(false);game.settings.set('clouds',0,true);return 1}")
+print('burn',F.evaluate('''()=>{const g=game,V=g.veh;g.repair();{const n=g.traffic.net,L=n.lanes.filter(l=>l.e.cls==='hwy'&&!l.vm).sort((a,b)=>b.len-a.len)[0],p=n.pos(L,30,0,{});g.place(p.x,(p.y||0)+.9,p.z,Math.atan2(-p.tz,p.tx));window.DR=[p.tx,p.tz,L.len|0]}g.sim(1);let t=0,m=0,at=0;for(let i=0;i<1200;i++){g.sim(1/20,['w','s']);t+=.05;m=Math.max(m,...V.w.map(s=>s.tT));if(!at&&g.car.wheels.some(w=>w.pressure<.5))at=t}const o=[t|0,m|0,V.w.map(s=>+s.tread.toFixed(2)),'burst at',at];g.repair();return JSON.stringify(o)}'''))
+print('holes',F.evaluate("JSON.stringify([game.holes.L.length,game.holes.L.filter(h=>Math.hypot(h.x-404,h.z-1172)<500).slice(0,1)])"))
+F.evaluate('''()=>{const h=game.holes.L.filter(h=>Math.hypot(h.x-404,h.z-1172)<500)[0]||game.holes.L[0];game.place(h.x+30,.9,h.z,0);game.sim(1);CAMW([h.x+2.5,h.y+1.8,h.z+2.5],[h.x,h.y,h.z],55)}'''); shot(F,'/tmp/p3/z1.png')
+F.evaluate('''()=>{const g=game,b=g.B0;g.bags.fire(g.car.inner,b.eye);for(let i=0;i<8;i++)g.bags.step(1/60);const t=g.chassis.translation();const e=b.eye;CAMW([t.x+e[0]-.15,t.y+e[1]-.36,t.z+e[2]],[t.x+e[0]+1,t.y+e[1]-.62,t.z+e[2]*.4],75)}'''); shot(F,'/tmp/p3/z2.png')
+print(F.errs[:4])

@@ -62,7 +62,7 @@ export class Sound {
     // engine note: level and brightness follow load as well as rpm, a turbo in the exhaust takes the edge off. Real engines never hold perfectly still: the idle hunts a little.
     const load = clamp(s.load ?? s.throttle, 0, 1), muffle = B && B.tau > .1 ? .72 : 1; this.hunt += (rand(-1, 1) - this.hunt) * Math.min(1, dt * 2.2); const rpmJ = s.rpm * (1 + this.hunt * (s.rpm < 1600 ? .011 : .002) * (1.2 - load));
     this.voice.set(rpmJ, load, on ? (.22 + .17 * load + .12 * r) * (1 + .45 * loud) * leak * rough * inside * clamp(s.rpm / 500, 0, 1) : 0, (900 + 2600 * r + 5200 * load) * (.75 + .6 * loud) * muffle * (s.inside ? .45 : 1) * leak);
-    if (this.wet) set(this.wet.gain, s.inside ? .05 : .15, .2);
+    if (this.wet) set(this.wet.gain, (s.inside ? .05 : .15) * (s.echo || 1), .5);
     set(this.exh.fl.frequency, 240 + 1500 * r); set(this.exh.g.gain, on ? (.012 + .15 * load * r) * (S.engine === 'i6' ? .8 : 1) * (S.snap > 1 ? 2.6 : 1) : 0);              // air rushing into the intake
     if (s.health < .6) this.whine('knock', s.rpm / 60 * 4, on ? .02 * (1 - s.health) : 0, { harm: .7, q: 2.5, noise: 1.2, am: s.rpm / 120, depth: .8 });
     // ---- turbo: the turbine has weight. It spools up in a fraction of a second and coasts down for a second or more after the throttle closes ----
