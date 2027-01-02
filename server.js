@@ -3872,7 +3872,7 @@ var import_websocket = __toESM(require_websocket(), 1);
 var import_websocket_server = __toESM(require_websocket_server(), 1);
 
 // src/net/build.js
-var BUILD = "61126dedad40";
+var BUILD = "b080d3aded98";
 
 // src/net/places.js
 var SPEED_PTS = [[-120, 100], [-20, 100], [80, 100], [150, 96], [208, 72], [238, 22], [232, -40], [206, -96], [170, -148], [166, -204], [148, -262], [92, -306], [10, -330], [-100, -340], [-210, -336], [-310, -326], [-384, -304], [-418, -256], [-396, -208], [-338, -196], [-262, -200], [-196, -186], [-160, -146], [-168, -98], [-218, -66], [-292, -66], [-372, -60], [-446, -34], [-484, 20], [-470, 72], [-414, 98], [-330, 100], [-220, 100]];
@@ -13118,7 +13118,7 @@ var Life = class extends Drivers {
   }
   // ---------- people ----------
   person(o) {
-    const p = { id: this.freeId(this.pid, "nextP", 65e3), seed: seed(), kind: "", x: 0, z: 0, y: 0.19, yaw: 0, v: 0, lat: rand3(-0.55, 0.55), sp: rand3(1.05, 1.6), mind: "walk", pose: "walk", brave: Math.random(), h: rand3(0.92, 1.05), sent: null, ...o };
+    const p = { id: this.freeId(this.pid, "nextP", 65e3), seed: seed(), kind: "", x: 0, z: 0, y: 0.19, yaw: 0, v: 0, lat: rand3(-0.55, 0.55), sp: Math.random() < 0.07 ? rand3(2.4, 3) : rand3(1.05, 1.6), mind: "walk", pose: "walk", brave: Math.random(), h: rand3(0.92, 1.05), sent: null, ...o };
     this.pid.set(p.id, p);
     this.list.push(p);
     return p;

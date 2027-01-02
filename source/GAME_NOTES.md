@@ -85,7 +85,7 @@ Admins are the list `ADMINS` in `src/net/names.js`; the key of each comes from t
 - [x] 6 Realistic driving and weight (v39): `potholes.js`, `airbag.js`, tire heat/wear/blowout (`tire()`, `warm()`), hydroplaning, dust/rubble grip, `veh.dips`, setting `aid` Easy/Normal/Realistic, spring chase camera, echoes, debris fix after switching cars. Check with tools/dr.pyq. LEFT: lifted-truck hitboxes (user complaint), fluids on the road, more detailed first person. KEELI_KEY in Railway is its own random key.
 - [x] v40: jet cannon froze the game (muzzle flash was called `k`, read as the gun kind); fixed, sounds ignore bad numbers
 - [x] v41: slot `axles` (6x6, everybody, `sixGap`, `longer()` in build.js, `twin()` in hero/rear.js), slot `duals` (admfour, admin), rear tracks work on both rear axles. v42: `turret2` = second gun on a 6x6 with camper shell, only a passenger works it (`gunner2`, message `b: 2`, `mineB`, `gunN`)
-- [ ] 7 Graphics
+- [x] 7 Graphics (v46): film curve + grade (CustomToneMapping in main.js), sun up / sky light down (env.js), half the haze, less than half the motion blur, calmer glass glints, natural skin, bags, phones, coffee, umbrellas in the rain, joggers. Wheel hitboxes follow the lift (`rimsAt`, others.js rims), front and rear hulls reach out to armor bumpers
 - [ ] 8 Paint shades
 - [x] 9 Keeli admin account (key only in Railway, KEELI_KEY; at least 20 characters. `/health` shows `admins.keeli`: ready, nokey, unusable or taken)
 - [ ] 10 Extras and modes

@@ -9,7 +9,8 @@ export class Regions {
   /** hulls: { name: [hx, hy, hz, x, y] }; at0(p): where a brick belongs, as [x, y, z] */
   constructor(hulls, pieces, at0) {
     this.of = pieces; this.R = Object.entries(hulls).map(([k, [hx, hy, hz, x, y]]) => {
-      const lo = [x - hx, y - hy, -hz], hi = [x + hx, y + hy, hz], P = pieces.filter(p => { if (k === 'cap' && !/Shell_/.test(p.a)) return false; const c = at0(p); return c[0] > lo[0] - .1 && c[0] < hi[0] + .1 && c[1] > lo[1] - .1 && c[1] < hi[1] + .12 && Math.abs(c[2]) < hz + .1; });
+      const lo = [x - hx, y - hy, -hz], hi = [x + hx, y + hy, hz]; if (k === 'front' || k === 'rear') { const X = []; for (const p of pieces) { const c = at0(p); if (c[1] > lo[1] && c[1] < hi[1] + .1 && Math.abs(c[2]) < hz) X.push(c[0]); } X.sort((a, b) => a - b); if (X.length > 50) { if (k === 'front') hi[0] = clamp(X[Math.floor(X.length * .996)], hi[0], hi[0] + .55); else lo[0] = clamp(X[Math.floor(X.length * .004)], lo[0] - .55, lo[0]); } }
+      const P = pieces.filter(p => { if (k === 'cap' && !/Shell_/.test(p.a)) return false; const c = at0(p); return c[0] > lo[0] - .1 && c[0] < hi[0] + .1 && c[1] > lo[1] - .1 && c[1] < hi[1] + .12 && Math.abs(c[2]) < hz + .1; });
       return { k, lo, hi, P, e: this.ends(P, (p, j) => at0(p)[j]) };
     });
   }
