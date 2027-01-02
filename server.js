@@ -3872,7 +3872,7 @@ var import_websocket = __toESM(require_websocket(), 1);
 var import_websocket_server = __toESM(require_websocket_server(), 1);
 
 // src/net/build.js
-var BUILD = "ba7b800ad397";
+var BUILD = "faac9fb2209b";
 
 // src/net/places.js
 var SPEED_PTS = [[-120, 100], [-20, 100], [80, 100], [150, 96], [208, 72], [238, 22], [232, -40], [206, -96], [170, -148], [166, -204], [148, -262], [92, -306], [10, -330], [-100, -340], [-210, -336], [-310, -326], [-384, -304], [-418, -256], [-396, -208], [-338, -196], [-262, -200], [-196, -186], [-160, -146], [-168, -98], [-218, -66], [-292, -66], [-372, -60], [-446, -34], [-484, 20], [-470, 72], [-414, 98], [-330, 100], [-220, 100]];
@@ -10741,7 +10741,7 @@ var sqrt = Math.sqrt;
 var RATE2 = [1.5, 1.9, 1.15, 0.8, 1.5];
 var STACK = [0.15, 0.1, 0.55, 0.45, 0.12];
 var REACH = [2, 1, 2, 3, 2];
-var HOLD2 = [2.8, 1.2, 2.3, 4.5, 3];
+var HOLD2 = [2.8, 2.1, 2.3, 4.5, 3];
 var SQ = 0.17;
 var dice = (c, k) => {
   let h = c * 374761393 + k * 668265263 | 0;
@@ -10865,6 +10865,20 @@ function solve(R, id, s, dt) {
     go.f.push(c);
     act++;
   };
+  const arch = (c) => {
+    const a = c % A2, i = a % nx, k = a / nx | 0, far = (di, dk) => {
+      for (let n = 1; n < 5; n++) {
+        const ii = i + di * n, kk = k + dk * n;
+        if (ii < 0 || kk < 0 || ii >= nx || kk >= nz) return 0;
+        const q = c + (di + dk * nx) * n;
+        if (!on2[q] || abs(dr[q] - dr[c]) > dy * 0.4) return 0;
+        if (sup[q] !== -2 && !md[q]) return n;
+      }
+      return 0;
+    }, l2 = far(-1, 0), r = far(1, 0), u = far(0, -1), d = far(0, 1);
+    return (l2 && r ? 2 / (l2 + r) : 0) + (u && d ? 2 / (u + d) : 0);
+  };
+  const edgy = (c) => (outside(b, c, 0) || outside(b, c, 1)) && (outside(b, c, 2) || outside(b, c, 3));
   for (let a = 0; a < A2; a++) {
     let top = 0, prev = -1;
     for (let c = a, f = 0; f < nf; f++, c += A2) {
@@ -10915,18 +10929,48 @@ function solve(R, id, s, dt) {
         fall(c);
         continue;
       }
-      const t = L[c], can = b.w * HOLD2[m] * Math.max(0.4, adj) * (born ? 6 : 1) * (0.5 + 0.5 * hp[c]) * Math.max(1, (nf - f) * 0.35);
+      const ar = arch(c), t = L[c], can = b.w * HOLD2[m] * Math.max(0.4, adj) * (born ? 6 : 1) * (0.5 + 0.5 * hp[c]) * Math.max(1, Math.min(nf - f, b.load0[c] / b.w) * 0.35) * (born ? 1 : ar ? 0.75 + 0.75 * Math.min(1.5, ar) : nx < 3 || nz < 3 ? 0.8 : 0.17);
       for (let q = 0; q < T2.length; q += 2) L[T2[q]] += t * T2[q + 1] / w;
       if (t > can) {
-        dr[c] += dt * 0.5 * Math.min(3, t / can);
+        const ov = t / can;
+        dr[c] += dt * (ar ? 0.16 : 0.42) * Math.min(6, ov * ov);
         s.hold[c] = 1;
         act++;
         if (dr[c] - dr[T2[0]] > dy * 0.34) {
           hurt(c, 0.25);
           fall(c);
-          for (let q = 0; q < T2.length; q += 2) if (T2[q + 1] === 1 && hurt(T2[q], 0.16)) crush(T2[q]);
+          for (let q = 0; q < T2.length; q += 2) if (T2[q + 1] === 1 && hurt(T2[q], ar ? 0.3 : 0.08)) crush(T2[q]);
         } else grade(c, 2);
       }
+    }
+    {
+      let N = 0;
+      for (let a = 0, c = f * A2; a < A2; a++, c++) {
+        if (on2[c] !== 1 || sup[c] === -2 || md[c]) continue;
+        const cap2 = (b.load0[c] * M.sf + b.w * 1.2) * hp[c] * 0.96;
+        if (L[c] <= cap2) continue;
+        const ar = arch(c), T2 = [];
+        let w = 0;
+        for (let q = 0; q < 4; q++) {
+          if (outside(b, c, q)) continue;
+          const n = c + SIDE[q][0] + SIDE[q][1] * nx;
+          if (!on2[n] || md[n] || sup[n] === -2 || abs(dr[n] - dr[c]) > dy * 0.4) continue;
+          const g = on2[n] === 2 ? 1 : Math.max(0, 1 - L[n] / ((b.load0[n] * M.sf + b.w * 1.2) * hp[n])) * b.load0[n] + b.w * 0.02;
+          w += g;
+          T2.push(n, g);
+        }
+        if (!w) continue;
+        const give = Math.min(L[c] - cap2, b.w * HOLD2[m] * (ar ? 0.5 + ar : nx < 3 || nz < 3 ? 0.6 : 0.1) * Math.max(1, Math.min(nf - f, b.load0[c] / b.w) * 0.35));
+        (s.mv ||= []).length = N;
+        for (let q = 0; q < T2.length; q += 2) {
+          s.mv[N++] = T2[q];
+          s.mv[N++] = give * T2[q + 1] / w;
+        }
+        s.mv[N++] = c;
+        s.mv[N++] = -give;
+        if (ar && give > b.w * 0.6) grade(c, 1);
+      }
+      for (let q = 0; q < N; q += 2) L[s.mv[q]] += s.mv[q + 1];
     }
     let K = 0, sx = 0, sz = 0, cap = 0, full = 0, feet = 0, al = 0;
     for (let a = 0, c = f * A2; a < A2; a++, c++) {
@@ -10993,7 +11037,7 @@ function solve(R, id, s, dt) {
       const q = t * k / ((b.load0[c] * M.sf + b.w * 1.2) * hp[c]);
       if (q > 1) {
         act++;
-        if (hurt(c, dt * RATE2[m] * Math.min(2.4, (q - 1) * 1.1 + 0.1) * (0.75 + 0.5 * dice(c, 1)))) crush(c, Math.min(3, q - 1));
+        if (hurt(c, dt * RATE2[m] * (edgy(c) ? 1.3 : 0.7) * Math.min(2.4, (q - 1) * 1.1 + 0.1) * (0.75 + 0.5 * dice(c, 1)))) crush(c, Math.min(3, q - 1));
       } else if (q > 0.86) grade(c, 1);
     }
   }
@@ -11011,7 +11055,7 @@ function solve(R, id, s, dt) {
         if (nb > top) dr[c] += vy[c] * dt;
         else {
           dr[c] = f * dy - top;
-          const v = vy[c], E = 0.5 * (b.w + ex[c]) * 1.6 * v * v, k = E / M.bay;
+          const v = vy[c], E = 0.5 * (b.w + ex[c]) * 1.6 * v * v * (1 + 0.6 * Math.min(6, Math.max(0, L[c] / b.w - 1))), k = Math.max(E / M.bay, v * v / (2 * G * dy) * (m === 3 ? 0.5 : 0.7));
           md[c] = 0;
           vy[c] = 0;
           go.l.push(c, Math.round(dr[c] * 20));
@@ -11032,10 +11076,10 @@ function solve(R, id, s, dt) {
         ht[c] -= vy[c] * dt / dy;
         if (ht[c] <= SQ) {
           ht[c] = SQ;
-          const v = vy[c], E = 0.5 * Math.min(L[c], b.w * 14) * v * v * 0.2, k = E / M.bay, up = c + A2 < b.n && on2[c + A2] && sup[c + A2] === c ? c + A2 : -1;
+          const v = vy[c], E = 0.5 * Math.min(L[c], b.w * 14) * v * v * 0.2, ed = edgy(c), k = Math.max(E / M.bay, ed ? v * v / (2 * G * dy) * 1.2 : 0), up = c + A2 < b.n && on2[c + A2] && sup[c + A2] === c ? c + A2 : -1;
           if (prev >= 0 && hurt(prev, k)) crush(prev, v * 0.8);
           else if (prev < 0 && up >= 0 && hurt(up, k * 0.9)) crush(up, v * 0.75);
-          if (up >= 0 && md[up] !== 2 && hurt(up, k * 0.35)) crush(up, v * 0.6);
+          if (up >= 0 && md[up] !== 2 && hurt(up, k * (ed ? 0.9 : 0.35))) crush(up, v * 0.6);
           vy[c] = 0;
           if (on2[c] === 1 && dice(c, 7) < STACK[m] * (f < nf - 1 ? 1 : 0.6)) {
             on2[c] = 2;
@@ -11304,12 +11348,14 @@ var odd = (s) => {
 // src/net/ruin.js
 var MATERIAL = [
   { name: "wood", glass: 2, wall: 28, bay: 130, t: 0.09, sf: 1.45 },
-  { name: "brick", glass: 3, wall: 150, bay: 520, t: 0.24, sf: 1.3 },
+  { name: "brick", glass: 3, wall: 150, bay: 520, t: 0.24, sf: 1.55 },
   { name: "concrete", glass: 3, wall: 340, bay: 1500, t: 0.32, sf: 1.36 },
   { name: "steel", glass: 3, wall: 70, bay: 2500, t: 0.2, sf: 1.45 },
   { name: "metal", glass: 3, wall: 55, bay: 240, t: 0.06, sf: 1.6 }
 ];
 var HIT = { shot: [0.25, 0.6], car: [1.3, 3], truck: [1.6, 5], bus: [2.1, 8], tank: [2, 6], cannon: [2.6, 11], rocket: [2.4, 10], seeker: [3.4, 13], bomb: [8, 34], plane: [4.5, 16], jet: [11, 60], debris: [5.5, 16], fuel: [9, 45], nade: [2, 7] };
+var TAKE = { car: 0.22, truck: 0.3, bus: 0.38, tank: 0.42, cannon: 0.4, rocket: 0.38, seeker: 0.55, debris: 0.34, nade: 0.3, plane: 0.8 };
+var SOFT = [3, 0.85, 0.9, 0.8, 3];
 var SIDE = [[-1, 0], [1, 0], [0, -1], [0, 1]];
 var TICK = 0.1;
 var clamp7 = (v, a, b) => v < a ? a : v > b ? b : v;
@@ -11495,7 +11541,9 @@ var Ruins = class {
         Q.sort((a, q) => a[0] - q[0] || a[1] - q[1]);
         for (const [, c] of Q) {
           if (e < M.bay * 0.01) break;
-          const use = Math.min(e * (Q.length > 1 ? 0.62 : 1), M.bay * s.hp[c]);
+          let side = 0;
+          for (let q = 0; q < 4; q++) if (outside(b, c, q)) side++;
+          const most = TAKE[kind] === void 0 ? 1 : TAKE[kind] * SOFT[b.m] * (side > 1 ? 1.7 : 1), use = Math.min(e * (Q.length > 1 ? 0.62 : 1), M.bay * Math.min(s.hp[c], most));
           s.hp[c] -= use / M.bay;
           e -= use;
           if (s.hp[c] < 0.04) {

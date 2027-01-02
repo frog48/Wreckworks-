@@ -119,3 +119,8 @@ Setting `crew` (0 pops back, 1 crew; room setting too) with `mend` minutes. `net
 - `ruin/pool.js` = reused debris, instanced; physics bodies capped at `R.max` (210, low 46).
 - Check: `node tools/stress.test.mjs [name]` prints how each case ends.
 
+
+## v55 Walls bridge, corners do not
+- `net/stress.js`: `arch(c)` = support on both sides of a gap (1 = right beside). It multiplies what hanging bays can hold, and hurt columns hand their excess load to the bays beside them. Corners (`edgy`) have no arch: weak beams, faster crushing, harder landings.
+- `net/ruin.js`: `TAKE`/`SOFT` = the most one hit can take from one bay (corner bays x1.7); bombs and jets have no limit. Brick sf 1.55, HOLD 2.1.
+- Check: `node tools/stress.test.mjs shots` = one shot every 3 s at a wall, along a wall, at a corner and high up.
