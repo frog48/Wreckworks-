@@ -108,7 +108,7 @@ export class Debris {
       const t = d.body.translation(), v = d.body.linvel(), from = d.spot ||= { x: t.x, y: t.y, z: t.z }, moving = Math.hypot(t.x - from.x, t.y - from.y, t.z - from.z) > (d.rest > 15 ? .8 : .08); if (moving) d.spot = { x: t.x, y: t.y, z: t.z };
       if (d.pieces && d.n > 1 && d.v && d.age > .12) { const j = Math.hypot(v.x - d.v.x, v.y - d.v.y, v.z - d.v.z); if (j > 4.6 + d.gen * 1.3 && Math.random() < .7) broken.push([d, j]); } if (d.v) d.v.copy(v);
       if (!d.calm && d.age > 9) { d.calm = true; d.body.setLinearDamping(1.2); d.body.setAngularDamping(3); }      // heaps stop fidgeting
-      if (d.rest > 3 && !d.body.isSleeping() && Math.hypot(v.x, v.y, v.z) < .4) d.body.sleep();
+      if (d.rest > (d.n < 4 ? .6 : 1.5) && !d.body.isSleeping() && Math.hypot(v.x, v.y, v.z) < .4) d.body.sleep();
       // the clean-up clock only runs while a piece is lying still
       d.rest = moving ? 0 : d.rest + dt; if (d.vy < -1.3 && v.y > d.vy * .45 && this.onHit) this.onHit(d.mass, -d.vy, t); d.vy = v.y;
       if (t.y < -.06 && this.water && this.water.toShore(t.x, t.z) > .1) { if (t.y < this.water.heightAt(t.x, t.z) + .5) this.float(d, t, v, dt); d.root.position.copy(d.body.translation()); d.root.quaternion.copy(d.body.rotation()); continue; }

@@ -88,10 +88,10 @@ export class FX {
   spark(p, v, n = 4) { for (let i = 0; i < n; i++) this.sparks.add(p, { x: v.x * .5 + rand(-2, 2), y: rand(.6, 3), z: v.z * .5 + rand(-2, 2) }, { life: rand(.15, .5), s0: .05, s1: .015, a: 1, c: [1, .62, .2], drag: .6, up: -9 }); }
   step(dt) {
     const dq = new THREE.Quaternion(), e = new THREE.Vector3();
-    for (const f of this.frag) {
-      if (f.still) { f.rest += dt; continue; } f.v.y -= 9.81 * dt; const L = f.v.length() * dt;
-      if (L > 1e-5) { const h = this.world.castRayAndGetNormal(new RAPIER.Ray(f.p, f.v.clone().normalize()), L + .012, true, undefined, this.groups);
-        if (h) { const n = e.copy(h.normal), vn = f.v.dot(n); if (vn < 0) { f.v.addScaledVector(n, -vn * 1.28); f.v.multiplyScalar(.62); f.w.multiplyScalar(.5); if (f.v.length() < .35 && n.y > .7) { f.still = true; f.q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.random() * 6); } } } else f.p.addScaledVector(f.v, dt); }
+    this.ftk = (this.ftk || 0) + 1; let k = 0; for (const f of this.frag) {
+      if (f.still) { f.rest += dt; continue; } f.v.y -= 9.81 * dt; const look = (k++ + this.ftk) % 4 === 0 || f.near, L = f.v.length() * dt * (look ? 4 : 1);      // splinters take turns feeling for walls, four steps ahead
+      if (!look) f.p.addScaledVector(f.v, dt); else if (L > 1e-5) { f.near = 0; const h = this.world.castRayAndGetNormal(new RAPIER.Ray(f.p, f.v.clone().normalize()), L + .012, true, undefined, this.groups);
+        if (h && h.timeOfImpact > L / (look ? 4 : 1) + .012) { f.p.addScaledVector(f.v, dt); f.near = 1; } else if (h) { const n = e.copy(h.normal), vn = f.v.dot(n); if (vn < 0) { f.v.addScaledVector(n, -vn * 1.28); f.v.multiplyScalar(.62); f.w.multiplyScalar(.5); if (f.v.length() < .35 && n.y > .7) { f.still = true; f.q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.random() * 6); } } } else f.p.addScaledVector(f.v, dt); }
       dq.setFromAxisAngle(e.copy(f.w).normalize(), f.w.length() * dt); f.q.premultiply(dq); if (f.p.y < 0) { f.p.y = .004; f.still = true; }
     }
     if (this.frag.length && this.frag[0].rest > 180) this.frag = this.frag.filter(f => f.rest <= 180);

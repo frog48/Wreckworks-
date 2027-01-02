@@ -70,6 +70,7 @@ export class Others {
     for (const e of this.map.values()) {
       const r = e.r; if (!e.st) continue; const T = this.aim(e, now); if (!r) { e.dist = Math.hypot(T.p.x - this.cam.x, T.p.z - this.cam.z); continue; } const B = r.B; if (e.hide || e.gone && !e.st) { if (B.isEnabled()) B.setEnabled(false); r.gone_ = true; continue; } if (!B.isEnabled()) { B.setEnabled(true); e.warp = true; } r.gone_ = false; this.touching(e);
       const p = V().copy(B.translation()), v = V().copy(B.linvel()), q = new THREE.Quaternion().copy(B.rotation()); r.p0.copy(p); r.q0.copy(q); const er = T.p.clone().sub(p), d = er.length(), swing = 2 * Math.acos(clamp(Math.abs(q.dot(T.q)), 0, 1));
+      { const c = Math.hypot(p.x - cp.x, p.z - cp.z) < 30 + r.v; if (e.ccd_ !== c) { e.ccd_ = c; B.enableCcd(c); } }      // the costly through-the-wall check only for cars that could reach this one
       // two cars put down on the same spot pass through each other until they are apart
       if ((e.warp || this.meWarp) && Math.hypot(T.p.x - cp.x, T.p.z - cp.z) < 6) this.solid(e, false); else if (e.ghost && Math.hypot(p.x - cp.x, p.z - cp.z) > 6.4) this.solid(e, true);
       if (e.warp || d > (r.b.plane ? 45 + r.v * .5 : 14)) { e.warps = (e.warps || 0) + 1; e.warp = false; B.setTranslation(T.p, true); B.setRotation(T.q, true); B.setLinvel(T.v, true); B.setAngvel({ x: 0, y: 0, z: 0 }, true); p.copy(T.p); q.copy(T.q); r.p0.copy(p); r.q0.copy(q); e.set = T.v.clone(); e.touch = 0; }
