@@ -3872,7 +3872,7 @@ var import_websocket = __toESM(require_websocket(), 1);
 var import_websocket_server = __toESM(require_websocket_server(), 1);
 
 // src/net/build.js
-var BUILD = "6aa08bd48a01";
+var BUILD = "eeedb5714080";
 
 // src/net/places.js
 var SPEED_PTS = [[-120, 100], [-20, 100], [80, 100], [150, 96], [208, 72], [238, 22], [232, -40], [206, -96], [170, -148], [166, -204], [148, -262], [92, -306], [10, -330], [-100, -340], [-210, -336], [-310, -326], [-384, -304], [-418, -256], [-396, -208], [-338, -196], [-262, -200], [-196, -186], [-160, -146], [-168, -98], [-218, -66], [-292, -66], [-372, -60], [-446, -34], [-484, 20], [-470, 72], [-414, 98], [-330, 100], [-220, 100]];
@@ -14638,6 +14638,22 @@ var Room = class {
         return this.damage(p, m);
       case "rebuild":
         return this.rebuild(p);
+      case "quick": {
+        const n = Date.now();
+        if (!Number.isInteger(m.k) || m.k < 0 || m.k > 13 || n - (p.quickAt || 0) < 800) return;
+        p.quickAt = n;
+        for (const q of this.players.values()) if (q !== p && q.ws) q.send({ t: "quick", id: p.id, k: m.k });
+        return;
+      }
+      case "score": {
+        const n = Date.now();
+        if (!Number.isFinite(m.s) || !Number.isFinite(m.f) || n - (p.scoreAt || 0) < 2500) return;
+        p.scoreAt = n;
+        p.score = [Math.max(0, Math.min(5e8, Math.round(m.s))), Math.max(0, Math.min(400, Math.round(m.f)))];
+        const l = [...this.players.values()].filter((q) => q.score).map((q) => [q.name, ...q.score]).sort((a, b) => b[1] - a[1]).slice(0, 8);
+        for (const q of this.players.values()) if (q.ws) q.send({ t: "scores", l });
+        return;
+      }
       case "meow": {
         const n = Date.now();
         if (!p.admin || !/^adm/.test(String(p.car?.cfg?.catsnd ?? ""))) {
