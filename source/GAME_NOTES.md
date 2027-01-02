@@ -81,11 +81,11 @@ Admins are the list `ADMINS` in `src/net/names.js`; the key of each comes from t
 ## REALISM UPDATE (full text: REALISM_UPDATE.txt) - do in order, publish after every part, go on without asking
 - [x] 1 Everyone sees the same world, riding with others
 - [x] 2 Speed (hidden things not drawn, detail levels, smaller page)
-- [ ] 3 One seamless city: first half live (v35). LEFT: borders city-suburb-forest-mountain-airfield, world edge (far shore, distant suburbs, hills in haze), extra detail in alleys, rooftops, under bridges, warehouses with blank walls, shop interiors
+- [x] 3 One seamless city (v35, v51): `edgeland()` in cityplan.js fills borders and bare lots; world edge is horizon.js. Could still be richer: alleys, under bridges
   - ORDER asked for by the user on Dec 28: 3 (wrap up), 9, 4, 6, then 5, 7, 8, 10, 11 and the rest of 3. Publish after each. Keep usage low: few pictures, short tests.
 - [x] 4 Clouds, sky, flying, helicopter. LEFT: rain curtains seen from afar could be stronger, cockpit dials of the helicopter are the Cessna's
-- [x] 5 Buildings that crumble (`ruin/shatter.js` Tumble + shards, `dustcloud.js`, `strike()` = pieces hit cars/people by weight and speed, `Ruins.after()` = cracks spread and bays drop later, `dusty()` = drivers creep with lights on). Rebuilds are spread out: one hit shell, one pile, 4 shards per step. LEFT: wood/steel/brick could differ more in how they break, loose slabs (not the rubble piles) can lie differently for two players, falling pieces do not dent the elevated tracks by themselves
-- [x] 6 Realistic driving and weight (v39): `potholes.js`, `airbag.js`, tire heat/wear/blowout (`tire()`, `warm()`), hydroplaning, dust/rubble grip, `veh.dips`, setting `aid` Easy/Normal/Realistic, spring chase camera, echoes, debris fix after switching cars. Check with tools/dr.pyq. LEFT: lifted-truck hitboxes (user complaint), fluids on the road, more detailed first person. KEELI_KEY in Railway is its own random key.
+- [x] 5 Buildings that crumble (`ruin/shatter.js` Tumble + shards, `dustcloud.js`, `strike()` = pieces hit cars/people by weight and speed, `Ruins.after()` = cracks spread and bays drop later, `dusty()` = drivers creep with lights on). Rebuilds are spread out: one hit shell, one pile, 4 shards per step. LEFT: loose slabs (not the rubble piles) can lie differently for two players, falling pieces do not dent the elevated tracks by themselves
+- [x] 6 Realistic driving and weight (v39): `potholes.js`, `airbag.js`, tire heat/wear/blowout (`tire()`, `warm()`), hydroplaning, dust/rubble grip, `veh.dips`, setting `aid` Easy/Normal/Realistic, spring chase camera, echoes, debris fix after switching cars. Check with tools/dr.pyq. Leaks on the road: `leaks()` in alive.js. LEFT: more detailed first person. KEELI_KEY in Railway is its own random key.
 - [x] v40: jet cannon froze the game (muzzle flash was called `k`, read as the gun kind); fixed, sounds ignore bad numbers
 - [x] v41: slot `axles` (6x6, everybody, `sixGap`, `longer()` in build.js, `twin()` in hero/rear.js), slot `duals` (admfour, admin), rear tracks work on both rear axles. v42: `turret2` = second gun on a 6x6 with camper shell, only a passenger works it (`gunner2`, message `b: 2`, `mineB`, `gunN`)
 - [x] 7 Graphics (v46): film curve + grade (CustomToneMapping in main.js), sun up / sky light down (env.js), half the haze, less than half the motion blur, calmer glass glints, natural skin, bags, phones, coffee, umbrellas in the rain, joggers. Wheel hitboxes follow the lift (`rimsAt`, others.js rims), front and rear hulls reach out to armor bumpers
@@ -93,7 +93,6 @@ Admins are the list `ADMINS` in `src/net/names.js`; the key of each comes from t
 - [x] 9 Keeli admin account (key only in Railway, KEELI_KEY; at least 20 characters. `/health` shows `admins.keeli`: ready, nokey, unusable or taken)
 - [x] 10 Extras and modes: extras.js (replay 8, photo 9, score, controller, keys, quick messages), modes.js (race, deliveries, jumps, tower, derby, chase), rigs.js (shop slot `rig` on pickups: crane, blade, digger, dump, hose; key H)
 - [x] 11 More realism: foot.js (E in and out, walk, sit, elevators, trains, take parked cars; server messages foot/take), alive.js (pigeons, gulls, dogs, cats, deer, roof flags, airliner, stand smoke, car radios, park evenings, hydrant floods, gas fires, police road closures). Skipped: rubble crews (the city mends itself on a timer), street sweepers, swaying signs
-- [ ] 11 More realism (walking first)
 - [x] Source files saved in the repo (`source/`, by w/source.sh, which stops if it finds a key)
 
 ## Known limits
@@ -107,4 +106,4 @@ Admins are the list `ADMINS` in `src/net/names.js`; the key of each comes from t
 
 ## Phases
 - [x] 1 Bugs and hitboxes   - [x] 2 Destruction   - [x] 3 Bigger city   - [x] 4 Graphics, night, streets
-- [x] 5 Injuries   - [x] 6 Realistic driving, shops, rides   - [ ] 7 Extras and final check
+- [x] 5 Injuries   - [x] 6 Realistic driving, shops, rides   - [x] 7 Extras and final check
