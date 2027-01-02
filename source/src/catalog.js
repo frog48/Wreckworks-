@@ -219,5 +219,5 @@ function common(K) {
     { id: 'strip', cat: 'interior', name: 'Cabin', view: 'inside', opts: [o('stock', 'Complete'), o('light', 'No radio or armrest', 'Saves 12 kg', { kg: -12, drop: '^(Center_Stack:(knob|display)|Center_Console:(armrest|cup_ring))' }), o('bare', 'Stripped', 'No carpet, radio or console trim. Saves 38 kg', { kg: -38, drop: '^(Cabin_Trim|Cargo_Floor:carpet|Center_Stack|Center_Console:(armrest|cup_ring))' }), o('race', 'Bare shell', 'Dash skin and door trim gone too. Saves 52 kg', { kg: -52, drop: '^(Cabin_Trim|Cargo_Floor:carpet|Center_Stack|Center_Console:(armrest|cup_ring|tunnel)|Rear_Seat|.*_Door:(inner_trim|armrest|speaker))' })] },
   ];
 }
-export const KEEP = ['paint', 'finish', 'stripe', 'roof', 'tint', 'trim', 'plate', 'plateText', 'calcol', 'rimfin', 'badge', 'trimfin', 'gaugecol', 'covers', 'blockfin', 'hoses', 'coilcol', 'pedals', 'sens', 'calm'];      // a complete build leaves the colours alone
+export const KEEP = ['mix', 'paint', 'finish', 'stripe', 'roof', 'tint', 'trim', 'plate', 'plateText', 'calcol', 'rimfin', 'badge', 'trimfin', 'gaugecol', 'covers', 'blockfin', 'hoses', 'coilcol', 'pedals', 'sens', 'calm'];      // a complete build leaves the colours alone
 export { common };

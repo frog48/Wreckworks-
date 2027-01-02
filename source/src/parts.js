@@ -1,5 +1,6 @@
 // What a build is, for whichever car is in the garage: which pieces a choice swaps, what fits with what, and what it all does to the physics.
 // The names exported here always belong to the car in use; use('supra') points them at the other one.
+import { MIX, tidy } from './tint.js';
 import { sixGap } from './hero/rear.js';
 import { ENGINES, PAINTS, CATS, KEEP } from './catalog.js';
 import { DEFS } from './cars.js';
@@ -33,7 +34,7 @@ export function torqueAt(s, rpm, psi = boostAt(s, rpm)) { let t = lerpT(s.torque
 export const contact = (deg, hw = .134) => 1 / (1 + (Math.max(0, Math.abs(deg) - 1.6) / (22 * (.134 / hw) ** .7)) ** 1.6);
 
 function catalogue(D) {
-  adminSlots(D);
+  adminSlots(D); if (!D.slots.some(s => s.id === 'mix')) D.slots.push(MIX());
   const { K, slots: SLOTS, body } = D, SLOT = Object.fromEntries(SLOTS.map(s => [s.id, s])), PANEL_LIST = PANELS, turbo = c => !!opt(c, 'boost').z && !/centri|tvs/.test(opt(c, 'boost').z.type);
   const STOCK = { ...Object.fromEntries(SLOTS.filter(s => s.kind !== 'kit').map(s => [s.id, s.def ?? s.opts[0].id])), off: [] };
   const NONE = {}, NIL = { id: 'none', name: '' }, opt = (c, id) => SLOT[id] ? SLOT[id].opts.find(x => x.id === String(c[id])) || SLOT[id].opts[0] : NIL;
@@ -42,7 +43,7 @@ function catalogue(D) {
   const limits = (c, id) => { const s = SLOT[id]; if (id === 'psi') return [s.min, psiMax(c)]; if (id === 'camF' || id === 'camR') return opt(c, id === 'camF' ? 'armF' : 'armR').cam; if (id === 'rideF' || id === 'rideR') { const S = opt(c, 'susp'); return S.adj ? [S.lo, S.hi] : [0, 0]; } return [s.min, s.max]; };
   /** older saves had one value for both ends of the car */
   const update = c => { const r = { ...c }; if ('camber' in c && !('camF' in c)) { r.camF = -c.camber; r.camR = -c.camber * .6; const arm = v => v > 5 ? 'adj' : v > 2 ? 'camber' : 'stock'; r.armF = arm(c.camber); r.armR = arm(c.camber * .6); } if ('ride' in c && !('rideF' in c)) r.rideF = r.rideR = c.ride; if ('spring' in c && !('springF' in c)) r.springF = r.springR = c.spring; if ('damp' in c && !('dampB' in c)) r.dampB = r.dampR = c.damp; return r; };
-  const clean = c0 => { const r = { ...STOCK, off: [] }; if (c0 && typeof c0 === 'object') { const c = update(c0); for (const s of SLOTS) { if (s.kind === 'kit' || !(s.id in c)) continue; if (s.kind === 'range') { const v = +c[s.id]; if (Number.isFinite(v)) r[s.id] = clamp(v, s.min, s.max); } else if (s.kind === 'text') r[s.id] = plateText(c[s.id], s); else if (s.opts.some(x => x.id === String(c[s.id]))) r[s.id] = String(c[s.id]); } if (Array.isArray(c.off)) r.off = PANEL_LIST.map(p => p.id).filter(p => c.off.includes(p)); } return settle(r); };
+  const clean = c0 => { const r = { ...STOCK, off: [] }; if (c0 && typeof c0 === 'object') { const c = update(c0); for (const s of SLOTS) { if (s.kind === 'kit' || !(s.id in c)) continue; if (s.kind === 'range') { const v = +c[s.id]; if (Number.isFinite(v)) r[s.id] = clamp(v, s.min, s.max); } else if (s.kind === 'mix') r[s.id] = tidy(c[s.id]); else if (s.kind === 'text') r[s.id] = plateText(c[s.id], s); else if (s.opts.some(x => x.id === String(c[s.id]))) r[s.id] = String(c[s.id]); } if (Array.isArray(c.off)) r.off = PANEL_LIST.map(p => p.id).filter(p => c.off.includes(p)); } return settle(r); };
   const same = (a, b) => SLOTS.every(s => s.kind === 'kit' || a[s.id] === b[s.id]) && [...a.off].sort().join() === [...b.off].sort().join();
   const psiMax = c => Math.max(3, Math.min(opt(c, 'boost').max || 3, opt(c, 'tune').psi, opt(c, 'guts').gutpsi + (opt(c, 'engine').gutadd || 0) + (opt(c, 'block').gutadd || 0) + (opt(c, 'crank').gutadd || 0) + (opt(c, 'heads').gutadd || 0) + (SLOT.oilinj ? opt(c, 'oilinj').gutadd2 || 0 : 0)));
   const fam = c => ENGINES[c.engine].fam;

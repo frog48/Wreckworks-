@@ -1,4 +1,5 @@
 // The two aircraft as vehicles of the game: what their shops sell, and the numbers they fly by.
+import { addMix, tidy } from '../tint.js';
 import { o } from '../catalog.js';
 import { RIG, WHEELS, R_N, R_M, F16_GLASS } from './f16.js';
 import { H_RIG, H_SKID, H_GLASS, HUB } from './heli.js';
@@ -97,8 +98,8 @@ function surfaces(kind, c) {
   L.push(kind === 'jet' ? { k: 'fin', p: [-5.45, 3.35, 0], S: 5.1, a: 2.6, st: 28 * D2, z: 1, by: ['Tail_Fin', 'Rudder'], ctl: 'ru', ce: .38 } : { k: 'fin', p: [-4.95, 2.0, 0], S: 1.04, a: 3.2, st: 22 * D2, z: 1, by: ['Tail_Fin', 'Rudder'], ctl: 'ru', ce: .46 }); void c; return L;
 }
 export function planeCatalogue(D, neutral) {
-  const SLOTS = D.slots, SLOT = Object.fromEntries(SLOTS.map(s => [s.id, s])), live = SLOTS.filter(s => s.kind !== 'kit'), STOCK = { ...Object.fromEntries(live.map(s => [s.id, s.opts[0].id])), off: [] }, opt = (c, id) => SLOT[id]?.opts ? SLOT[id].opts.find(x => x.id === String(c[id])) || SLOT[id].opts[0] : { id: 'none', name: '' }, jet = D.plane === 'jet', heli = D.plane === 'heli';
-  const clean = c0 => { const r = { ...STOCK, off: [] }; if (c0 && typeof c0 === 'object') for (const s of live) if (s.opts.some(x => x.id === String(c0[s.id]))) r[s.id] = String(c0[s.id]); return r; }, same = (a, b) => live.every(s => a[s.id] === b[s.id]), changed = c => live.filter(s => c[s.id] !== STOCK[s.id]).length;
+  const SLOTS = addMix(D), SLOT = Object.fromEntries(SLOTS.map(s => [s.id, s])), live = SLOTS.filter(s => s.kind !== 'kit'), STOCK = { ...Object.fromEntries(live.map(s => [s.id, s.opts[0].id])), off: [] }, opt = (c, id) => SLOT[id]?.opts ? SLOT[id].opts.find(x => x.id === String(c[id])) || SLOT[id].opts[0] : { id: 'none', name: '' }, jet = D.plane === 'jet', heli = D.plane === 'heli';
+  const clean = c0 => { const r = { ...STOCK, off: [] }; if (c0 && typeof c0 === 'object') for (const s of live) if (s.kind === 'mix') r.mix = tidy(c0.mix); else if (s.opts.some(x => x.id === String(c0[s.id]))) r[s.id] = String(c0[s.id]); return r; }, same = (a, b) => live.every(s => a[s.id] === b[s.id]), changed = c => live.filter(s => c[s.id] !== STOCK[s.id]).length;
   function tune(c) {
     const O = live.map(s => opt(c, s.id)), sum = k => O.reduce((a, x) => a + (x[k] || 0), 0), mul = k => O.reduce((a, x) => a * (x[k] || 1), 1), one = k => O.find(x => x[k] !== undefined)?.[k], mass = jet ? 8940 + sum('kg') + sum('fkg') : heli ? 1120 + sum('kg') : 960 + sum('kg'), hp = sum('hp'), W = D.body.wheels, tundra = c.gearx === 'tundra', R = jet ? R_M : heli ? .06 : tundra ? .30 : .22, RN = jet ? R_N : heli ? .06 : tundra ? .26 : .19;
     const A = jet ? { kind: 'jet', S: 27.9, dry: sum('dry') * 1000, wet: sum('wet') * 1000, spool: mul('spool'), cd0: .0215 + sum('cd'), gearCd: .026, flapCd: .030, abCd: .085, stall: 62, rot: 74, gmax: one('g'), rollMax: 4.4 * mul('roll'), sink: one('sink'), brk: one('brk'), tough: mul('tough'), fuel: 1, burn: 1 / 1500 * (3160 / sum('fkg')) / mul('fuel'), rk: sum('rk'), dr: sum('dr'), sk: sum('sk'), vap: mul('vap'), vc: one('vc') || [1, 1, 1], flame: GLOW[c.flame], gun: GLOW[c.gunfx], trail: { stock: [.93, .93, .94], red: [.95, .3, .25], green: [.35, .95, .4], purple: [.75, .4, 1], pink: [1, .5, .75] }[c.secfx], span: 9.45, eAR: Math.PI * .84 * 3.2, vmo: 420 }

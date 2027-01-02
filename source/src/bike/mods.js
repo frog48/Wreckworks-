@@ -1,5 +1,6 @@
 // The shop for one motorcycle, and what every part does to the way it rides. Same shape as a car's catalogue, so the garage, the shop, saved builds
 // and online play treat a bike like anything else.
+import { addMix, tidy } from '../tint.js';
 import { o, PAINTS } from '../catalog.js';
 import { catSlots } from '../cat.js';
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), RAD = Math.PI / 180, lerpT = (t, x) => { for (let i = 1; i < t.length; i++) if (x <= t[i][0]) { const [a, p] = t[i - 1], [b, q] = t[i]; return p + (q - p) * clamp((x - a) / (b - a), 0, 1); } return t.at(-1)[1]; };
@@ -126,13 +127,13 @@ const presets = D => [pr('stock', 'Stock', 'As it left the factory', {}),
 
 const COSMETIC = ['paint', 'finish', 'graphics', 'rimfin'];
 export function bikeCatalogue(D, neutral) {
-  const SLOTS = D.slots, SLOT = Object.fromEntries(SLOTS.map(s => [s.id, s])), STOCK = { ...Object.fromEntries(SLOTS.filter(s => s.kind !== 'kit').map(s => [s.id, s.def ?? s.opts[0].id])), off: [] }, NIL = { id: 'none', name: '' }, opt = (c, id) => SLOT[id]?.opts ? SLOT[id].opts.find(x => x.id === String(c[id])) || SLOT[id].opts[0] : NIL, live = SLOTS.filter(s => s.opts && s.kind !== 'kit');
+  const SLOTS = addMix(D), SLOT = Object.fromEntries(SLOTS.map(s => [s.id, s])), STOCK = { ...Object.fromEntries(SLOTS.filter(s => s.kind !== 'kit').map(s => [s.id, s.def ?? s.opts[0].id])), off: [] }, NIL = { id: 'none', name: '' }, opt = (c, id) => SLOT[id]?.opts ? SLOT[id].opts.find(x => x.id === String(c[id])) || SLOT[id].opts[0] : NIL, live = SLOTS.filter(s => s.opts && s.kind !== 'kit');
   const limits = (c, id) => id === 'psi' && opt(c, 'tube').lowp ? [4, SLOT.psi.max] : id === 'psi' ? [8, SLOT.psi.max] : [SLOT[id].min, SLOT[id].max];
   /** why a part cannot go on this build */
   const blocked = (c, slot, id) => { if (id === STOCK[slot]) return null; const x = SLOT[slot]?.opts?.find(q => q.id === id); if (!x) return null; const w = x.need?.({ ...c, [slot]: id }); if (w) return w; if (slot === 'rims' && id === 'cast' && c.tire !== 'road') return 'Needs supermoto tires'; if (slot === 'tire' && id === 'road' && 0) return null; if (slot === 'rsize' && id === 'w' && c.rims === 'cast') return 'Not on 17 inch wheels'; if (slot === 'fsize' && c.rims === 'cast' && id !== 's') return 'Not on 17 inch wheels'; if (slot === 'rotorF' && id === 'moto' && c.rims !== 'cast') return 'Needs the 17 inch wheels'; if (slot === 'spokes' && c.rims === 'cast') return 'These wheels have no spokes'; if (slot === 'discg' && id === 'on' && /big|moto/.test(c.rotorF)) return 'Does not clear this disc'; if (slot === 'holeshot' && c.fork === 'road') return 'Not on the short fork'; return null; };
   const FIT = SLOTS.filter(s => s.opts && s.kind !== 'kit' && s.kind !== 'color').map(s => s.id);
   function settle(c) { for (let k = 0; k < 3; k++) for (const s of FIT) if (blocked(c, s, c[s])) c[s] = STOCK[s]; for (const s of SLOTS) if (s.kind === 'range') { const [a, b] = limits(c, s.id); c[s.id] = clamp(+c[s.id], a, b); } return c; }
-  const clean = c0 => { const r = { ...STOCK, off: [] }; if (c0 && typeof c0 === 'object') for (const s of SLOTS) { if (s.kind === 'kit' || !(s.id in c0)) continue; if (s.kind === 'range') { const v = +c0[s.id]; if (Number.isFinite(v)) r[s.id] = clamp(v, s.min, s.max); } else if (s.opts.some(x => x.id === String(c0[s.id]))) r[s.id] = String(c0[s.id]); } return settle(r); };
+  const clean = c0 => { const r = { ...STOCK, off: [] }; if (c0 && typeof c0 === 'object') for (const s of SLOTS) { if (s.kind === 'kit' || !(s.id in c0)) continue; if (s.kind === 'range') { const v = +c0[s.id]; if (Number.isFinite(v)) r[s.id] = clamp(v, s.min, s.max); } else if (s.kind === 'mix') r.mix = tidy(c0.mix); else if (s.opts.some(x => x.id === String(c0[s.id]))) r[s.id] = String(c0[s.id]); } return settle(r); };
   const same = (a, b) => SLOTS.every(s => s.kind === 'kit' || a[s.id] === b[s.id]);
   function tune(c) {
     const O = Object.fromEntries(live.map(s => [s.id, opt(c, s.id)])), all = Object.values(O), sum = k => all.reduce((a, x) => a + (typeof x[k] === 'number' ? x[k] : 0), 0), mul = k => all.reduce((a, x) => a * (typeof x[k] === 'number' ? x[k] : 1), 1), B = D.base, S = D.S, E = D.engine, s = { ...neutral(), bike: 1, car: D.id };

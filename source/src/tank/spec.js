@@ -1,4 +1,5 @@
 // The Abrams as a vehicle of the game: every part its own shop sells, and what each one does to the way it drives, holds up and shoots.
+import { addMix, tidy } from '../tint.js';
 import { o } from '../catalog.js';
 import { AXLES, WR, LINK, GAUGE, RING } from './model.js';
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -65,8 +66,8 @@ export const TANK = {
 };
 const KG = 61300;
 export function tankCatalogue(D, neutral) {
-  const SLOTS = D.slots, SLOT = Object.fromEntries(SLOTS.map(s => [s.id, s])), STOCK = { ...Object.fromEntries(SLOTS.filter(s => s.kind !== 'kit').map(s => [s.id, s.opts[0].id])), off: [] }, opt = (c, id) => SLOT[id]?.opts ? SLOT[id].opts.find(x => x.id === String(c[id])) || SLOT[id].opts[0] : { id: 'none', name: '' }, live = SLOTS.filter(s => s.kind !== 'kit');
-  const settle = c => c, clean = c0 => { const r = { ...STOCK, off: [] }; if (c0 && typeof c0 === 'object') for (const s of live) if (s.opts.some(x => x.id === String(c0[s.id]))) r[s.id] = String(c0[s.id]); return r; }, same = (a, b) => live.every(s => a[s.id] === b[s.id]), changed = c => live.filter(s => c[s.id] !== STOCK[s.id]).length;
+  const SLOTS = addMix(D), SLOT = Object.fromEntries(SLOTS.map(s => [s.id, s])), STOCK = { ...Object.fromEntries(SLOTS.filter(s => s.kind !== 'kit').map(s => [s.id, s.opts[0].id])), off: [] }, opt = (c, id) => SLOT[id]?.opts ? SLOT[id].opts.find(x => x.id === String(c[id])) || SLOT[id].opts[0] : { id: 'none', name: '' }, live = SLOTS.filter(s => s.kind !== 'kit');
+  const settle = c => c, clean = c0 => { const r = { ...STOCK, off: [] }; if (c0 && typeof c0 === 'object') for (const s of live) if (s.kind === 'mix') r.mix = tidy(c0.mix); else if (s.opts.some(x => x.id === String(c0[s.id]))) r[s.id] = String(c0[s.id]); return r; }, same = (a, b) => live.every(s => a[s.id] === b[s.id]), changed = c => live.filter(s => c[s.id] !== STOCK[s.id]).length;
   function tune(c) {
     const O = live.map(s => opt(c, s.id)), sum = k => O.reduce((a, x) => a + (x[k] || 0), 0), mul = k => O.reduce((a, x) => a * (x[k] || 1), 1), hp = sum('hp') * mul('hpk'), mass = KG + sum('kg'), up = sum('up'), k = mul('k'), d = mul('d'), w = mass * 9.81 / 14;
     const t = []; for (let r = 600; r <= 3200; r += 200) t.push([r, hp * 745.7 / (Math.max(r, 1500) * Math.PI / 30) * (r > 3000 ? .5 : 1)]);

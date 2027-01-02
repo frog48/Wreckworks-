@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { swaps, looks, PANEL_LIST, PAINTS, SLOT, CARS, opt } from './parts.js';
 import { buildWheels, tireTexture } from './wheels.js';
 import { sixGap } from './hero/rear.js';
+import { tint } from './tint.js';
 import { ARMFIN } from './hero/armor.js';
 import { Hero } from './hero/hero.js';
 import { HKit } from './hero/body.js';
@@ -13,7 +14,7 @@ import { tankBuilder } from './tank/builder.js';
 import { wearCat, catWheels, catMats, CATCOL } from './cat.js';
 import { planeBuilder } from './plane/builder.js';
 
-const EXTRA = ['Stripe', 'RimLip', 'Caliper', 'DiscDark', 'TireX', 'PlateBase', 'PlateInk', 'PlateLine'];
+const EXTRA = ['Stripe', 'PaintLow', 'PaintHood', 'RimLip', 'Caliper', 'DiscDark', 'TireX', 'PlateBase', 'PlateInk', 'PlateLine'];
 // finishes the shop can put on any part: colour, metalness, roughness
 const FINISH = { ...CATCOL, Disc: ['#808286', .68, .3], Grey: ['#a8aab0', .28, .42], Graphite: ['#46484e', .24, .45], GlossBlack: ['#0b0c0e', 0, .16], SatinBlack: ['#1a1b1e', .2, .42], WhiteCoat: ['#e4e4e0', 0, .55], Wrap: ['#a08a62', 0, .95], RedAno: ['#a8101a', .85, .27], BlueAno: ['#1446b4', .85, .27], PurpleAno: ['#6a20b0', .85, .27], GreenAno: ['#2c9a2a', .7, .3], Gold: ['#c0903a', .85, .27], Copper: ['#b8683c', .9, .25], Titanium: ['#6f6296', .85, .27], Stainless: ['#a08c74', .85, .27], Polished: ['#d2d6dc', 1, .13], Silicone: ['#1640a8', 0, .45], Braided: ['#7a7c80', .6, .5], BlockOrange: ['#c84414', .05, .45], CastIron: ['#544a42', .4, .7], CoolerCore: ['#969aa0', .6, .45], Alu: ['#b0b2b6', .7, .38], RedLeather: ['#7c1016', 0, .62], BlueLeather: ['#1a2f66', 0, .62], TanLeather: ['#a27848', 0, .62], WhiteLeather: ['#cfc8b8', 0, .62], HaloLED: ['#ecf4ff', 0, .2], Screen: ['#0a101a', 0, .12], ScreenLit: ['#40beff', 0, .4], ScreenRed: ['#ff3c28', 0, .4], Carbon: ['#1e1f23', .1, .3], InnerPlate: ['#3a3c42', 0, .55], Armor: ['#3d4147', .30, .62], Chassis: ['#24272c', .25, .6], SoftTop: ['#131314', 0, .95], Silver2: ['#a4a8ad', .4, .4], RedLed: ['#c01010', 0, .3] };
 const PLATES = { lake: ['#e9eef0', '#12386b', '#2c7fb8', 'LAKEVIEW'], black: ['#101113', '#e8b52a', '#e8b52a', 'LAKEVIEW'], white: ['#eceeed', '#141516', '#141516', ''], blue: ['#12315f', '#f0c132', '#f0c132', 'LAKE STATE'], green: ['#1d5a3a', '#eef0ea', '#eef0ea', 'MOUNTAIN'], sunset: ['#e88a3a', '#3a1530', '#8c2a3a', 'LAKE SHORE'], race: ['#c81018', '#f6f6f4', '#f6f6f4', ''] };      // materials that belong to the shop rather than to the model file
@@ -29,7 +30,7 @@ export class Builder {
   constructor(base, pack, fancy, id, shared) {
     this.base = base; this.pack = pack; this.fancy = fancy; this.car = id; this.def = CARS[id]; this.cache = new Map(); this.scaled = new Map(); this.ids = Object.fromEntries(pack.head.options.map((o, i) => [o.id, i]));
     this.mi = Object.fromEntries(base.materials.map((m, i) => [m.name, i])); const first = !shared.has('Stripe');
-    const add = n => { let e = shared.get(n); if (!e) { const Kind = n === 'Stripe' && fancy ? THREE.MeshPhysicalMaterial : THREE.MeshStandardMaterial, m = new Kind({ vertexColors: true, side: THREE.DoubleSide }), F = FINISH[n]; m.name = n; if (F) { m.color.set(F[0]); m.metalness = F[1]; m.roughness = F[2]; } m.userData.c0 = m.color.clone(); m.userData.op = 1; shared.set(n, e = [m, m]); } this.mi[n] = base.materials.length; base.materials.push(e[0]); base.dead.push(e[1]); };
+    const add = n => { let e = shared.get(n); if (!e) { const Kind = /^(Stripe|PaintLow|PaintHood)$/.test(n) && fancy ? THREE.MeshPhysicalMaterial : THREE.MeshStandardMaterial, m = new Kind({ vertexColors: true, side: THREE.DoubleSide }), F = FINISH[n]; m.name = n; if (F) { m.color.set(F[0]); m.metalness = F[1]; m.roughness = F[2]; } m.userData.c0 = m.color.clone(); m.userData.op = 1; shared.set(n, e = [m, m]); } this.mi[n] = base.materials.length; base.materials.push(e[0]); base.dead.push(e[1]); };
     for (const n of [...EXTRA, ...Object.keys(FINISH)]) if (this.mi[n] === undefined) add(n);
     const M = this.M = Object.fromEntries(base.materials.map(m => [m.name, m]));
     for (const n of ['Polished', 'RedAno', 'BlueAno', 'PurpleAno', 'GreenAno', 'Gold', 'Copper', 'Titanium', 'Stainless']) { const m = M[n]; if (m) { m.metalness = n === 'Polished' ? 1 : .85; m.roughness = n === 'Polished' ? .13 : .27; m.envMapIntensity = 1.25; } }
@@ -37,7 +38,7 @@ export class Builder {
     if (!M.Carbon.userData.weave) { const tex = M.Carbon.userData.weave = carbonTexture(); M.Carbon.color.set(0xffffff); M.Carbon.userData.flat = new THREE.Color('#232428'); M.Carbon.roughness = .28; M.Carbon.metalness = .15;
     M.Carbon.onBeforeCompile = s => { s.uniforms.uWeave = { value: tex }; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vCf,vCn;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvCf=position;vCn=normal;');
       s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vCf,vCn;uniform sampler2D uWeave;').replace('#include <color_fragment>', '#include <color_fragment>\n{vec3 a=abs(vCn);vec2 q=a.y>a.x&&a.y>a.z?vCf.xz:a.x>a.z?vCf.yz:vCf.xy;diffuseColor.rgb*=texture2D(uWeave,q*14.).rgb;}'); }; M.Carbon.customProgramCacheKey = () => 'carbon'; } void first;
-    catMats(M);
+    catMats(M); { const d0 = this.dress; this.dress = c => { d0.call(this, c); tint(this.M, c); }; }
     this.stock = Object.fromEntries(['Yellow', 'RoofPaint', 'Glass'].map(n => [n, M[n].userData.c0]));
     M.RimLip.color.set('#d7dade'); M.RimLip.metalness = 1; M.RimLip.roughness = .14; M.DiscDark.color.set('#3a3b40'); M.DiscDark.metalness = .35; M.DiscDark.roughness = .5; M.TireX.color.set(0xffffff); M.TireX.metalness = 0;
     base.pieces.forEach(p => { p.id = p.a + ':' + p.n; p.key = p.i; }); this.tires = {};
