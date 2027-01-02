@@ -46,7 +46,7 @@ void main(){ vec3 rd=normalize(vW-cameraPosition), oc=cameraPosition-vP.xyz; flo
     const P = this.g.attributes.position.array, T = this.g.attributes.tone.array, S = this.g.attributes.size.array; this.live = 0;
     this.p.forEach((q, i) => {
       if (q.life <= 0) { S[i * 2] = 0; T[i * 4 + 3] = 0; return; } q.life -= dt; this.live++; const f = 1 - Math.max(0, q.life) / q.max, k = Math.exp(-q.drag * dt);
-      q.vx *= k; q.vz *= k; q.vy = q.vy * k + q.up * dt; q.x += q.vx * dt; q.y += q.vy * dt; q.z += q.vz * dt; if (q.y < .03) { q.y = .03; q.vy *= -.4; }
+      q.vx *= k; q.vz *= k; q.vy = q.vy * k + q.up * dt; const wd = this.wind && q.up > 0 ? Math.min(1, f * 4) * dt : 0; q.x += q.vx * dt + (wd && this.wind.x * wd); q.y += q.vy * dt; q.z += q.vz * dt + (wd && this.wind.y * wd); if (q.y < .03) { q.y = .03; q.vy *= -.4; }
       P[i * 3] = q.x; P[i * 3 + 1] = q.y; P[i * 3 + 2] = q.z; T[i * 4] = q.r; T[i * 4 + 1] = q.g; T[i * 4 + 2] = q.b; T[i * 4 + 3] = q.a * Math.min(1, f * 9) * (1 - f) ** 1.3; S[i * 2] = q.s0 + (q.s1 - q.s0) * Math.sqrt(f); S[i * 2 + 1] = q.seed;
     });
     for (const a of Object.values(this.g.attributes)) a.needsUpdate = true;

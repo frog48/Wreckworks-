@@ -1,2 +1,2 @@
 // written by bundle.py
-export const BUILD = 'a365c7653789';
+export const BUILD = '2b7726899884';

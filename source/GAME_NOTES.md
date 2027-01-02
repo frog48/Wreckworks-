@@ -92,7 +92,7 @@ Admins are the list `ADMINS` in `src/net/names.js`; the key of each comes from t
 - [x] 8 Paint shades (v47): `tint.js`, one text in the build (`mix`), slot `mix` on every vehicle; shades + picker on paint, roof, stripe, rims, calipers, trim; hood, two-tone, pearl, shift, neon; flake, gloss, clear coat
 - [x] 9 Keeli admin account (key only in Railway, KEELI_KEY; at least 20 characters. `/health` shows `admins.keeli`: ready, nokey, unusable or taken)
 - [x] 10 Extras and modes: extras.js (replay 8, photo 9, score, controller, keys, quick messages), modes.js (race, deliveries, jumps, tower, derby, chase), rigs.js (shop slot `rig` on pickups: crane, blade, digger, dump, hose; key H)
-- [~] 11 More realism: foot.js done (E in and out, walk, sit, elevators, trains, take parked cars; server messages foot/take). Left: services, living day, damage effects, weather, animals, small touches
+- [x] 11 More realism: foot.js (E in and out, walk, sit, elevators, trains, take parked cars; server messages foot/take), alive.js (pigeons, gulls, dogs, cats, deer, roof flags, airliner, stand smoke, car radios, park evenings, hydrant floods, gas fires, police road closures). Skipped: rubble crews (the city mends itself on a timer), street sweepers, swaying signs
 - [ ] 11 More realism (walking first)
 - [x] Source files saved in the repo (`source/`, by w/source.sh, which stops if it finds a key)
 
