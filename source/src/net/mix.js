@@ -5,6 +5,10 @@ MIX.old = { ...MIX.commercial, taxi: 4, bus: 3 }; MIX.lake = MIX.residential;
 /** r: 0..1, so a seed can choose */
 export const choose = (zone, r = Math.random) => { const m = MIX[zone] || MIX.commercial, k = Object.keys(m); let t = r() * k.reduce((a, q) => a + m[q], 0); for (const q of k) if ((t -= m[q]) <= 0) return q; return k[0]; };
 
+/** the same, with the trucks that are only out at their own hours: plows on winter mornings and while it snows, sweepers before the town wakes up */
+export const chooseAt = (zone, hour, winter, snow, r = Math.random) => { const q = r(); if (winter && zone !== 'country' && (hour >= 4.5 && hour < 10 ? q < .08 : snow > .1 && q < .04)) return 'plow'; if (!winter && snow < .05 && hour >= 3.5 && hour < 7.5 && !/highway|country/.test(zone) && q < .06) return 'sweeper'; return choose(zone, r); };
+export const SLOW = { plow: .6, sweeper: .36 };
+
 /** numbers from 0 to 1 out of one whole number: the same for everybody who has the number */
 export const dice = seed => { let q = (seed % 2147483646 + 2147483646) % 2147483646 + 1; const r = () => (q = (q * 16807) % 2147483647) / 2147483647; r(); r(); return r; };
 /** do something with everybody's dice instead of one's own. Nothing in fn may wait */

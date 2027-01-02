@@ -1,6 +1,7 @@
 // What happens to buildings: materials, hits, loads, warnings, collapses and what they fall on. No drawing here. The server runs this for everybody
 // online; alone, the game runs it itself. Either way the picture only follows what this says, so all players see the same thing.
 import { TAB } from './citytab.js';
+import { sizeOf, workTime, ARRIVE } from './site.js';
 /** the one material table. kJ to break: glass, a piece of wall as wide as a car, a bay with its column; t: weight of a cubic metre of building; sf: how much more than its load a bay carries */
 export const MATERIAL = [
   { name: 'wood', glass: 2, wall: 28, bay: 130, t: .09, sf: 1.75 }, { name: 'brick', glass: 3, wall: 150, bay: 520, t: .24, sf: 1.6 }, { name: 'concrete', glass: 3, wall: 340, bay: 1500, t: .32, sf: 1.7 },
@@ -103,9 +104,25 @@ export class Ruins {
   pile(b, x, z, a, c, h) { if (h < .15) return; const p = [+x.toFixed(1), +z.toFixed(1), +a.toFixed(1), +c.toFixed(1), +h.toFixed(2), b.m, ++this.n, b.id]; this.piles.push(p); if (this.piles.length > 260) this.piles.shift(); this.tell({ t: 'pile', p }); }
 
   /** everything a newcomer needs: which bays stand, which walls are hurt, where the rubble lies */
-  save() { const B = []; for (const [id, s] of this.S) { if (s.left === s.b.cells && !s.wall.size) continue; const bits = new Uint8Array(Math.ceil(s.b.n / 8)); for (let c = 0; c < s.b.n; c++) if (s.on[c]) bits[c >> 3] |= 1 << (c & 7); const w = []; for (const [p, v] of s.wall) if (v.s) w.push(p, v.s); B.push([id, s.left === s.b.cells ? 0 : s.left ? b64(bits) : '-', w]); } return { B, P: this.piles, F: this.flat }; }
+  save() { const B = []; for (const [id, s] of this.S) { if (s.left === s.b.cells && !s.wall.size) continue; const bits = new Uint8Array(Math.ceil(s.b.n / 8)); for (let c = 0; c < s.b.n; c++) if (s.on[c]) bits[c >> 3] |= 1 << (c & 7); const w = []; for (const [p, v] of s.wall) if (v.s) w.push(p, v.s); B.push([id, s.left === s.b.cells ? 0 : s.left ? b64(bits) : '-', w]); } const J = []; for (const [id, s] of this.S) if (s.job) J.push([id, s.job.T, s.job.k, +(this.t - s.job.at).toFixed(1)]); return { B, P: this.piles, F: this.flat, J }; }
   /** buildings nobody has touched for so many seconds are whole again. busy(b): somebody is in the way */
-  mend(age, busy) { const L = []; for (const [id, s] of this.S) if (!s.busy && this.t - (s.at || 0) > age && !busy?.(s.b)) { this.S.delete(id); L.push(id); } if (!L.length) return; this.piles = this.piles.filter(p => !L.includes(p[7])); this.flat = this.flat.filter(p => !L.includes(p[5])); this.tell({ t: 'mend', b: L }); }
+  mend(age, busy) { const L = []; for (const [id, s] of this.S) if (!s.busy && this.t - (s.at || 0) > age && !busy?.(s.b)) L.push(id); if (L.length) this.whole(L); }
+  /** the other way: a crew comes, clears the rubble and builds floor by floor. Called about once a second. inside(b): somebody stands where the walls go */
+  crews(age, inside) {
+    let busy = 0; for (const s of this.S.values()) if (s.job) busy++; for (const [id, s] of this.S) {
+      const b = s.b, J = s.job; if (!J) { if (busy >= 5 || s.busy || !s.due && this.t - (s.at || 0) < age || s.left === b.cells && !s.wall.size || this.crowded(b)) continue; const lost = b.cells - s.left; if (!lost) { this.whole([id]); continue; } this.hire(id, s); busy++; continue; }
+      if (s.at > J.at) { s.job = null; this.tell({ t: 'quit', b: id }); continue; }      // hit again: everybody runs, and the wait starts over
+      const u = this.t - J.at - ARRIVE; if (u < 0) continue; const k = Math.min(1, u / J.T), mine = this.piles.filter(p => p[7] === id); if (J.piles === undefined) J.piles = mine.length; const keep = Math.ceil(J.piles * (1 - Math.min(1, k / .3))); if (mine.length > keep) { const n = mine.slice(keep).map(p => p[6]); this.piles = this.piles.filter(p => !n.includes(p[6])); this.tell({ t: 'clear', b: id, n }); }
+      if (k > .3 && J.i < J.order.length) { if (inside?.(b)) { J.at += 1; s.at = Math.min(s.at, J.at); continue; } const want = Math.ceil(J.order.length * Math.min(1, (k - .3) / .66) * 24 / 24), step = Math.max(1, Math.ceil(J.order.length / 26)); if (want - J.i < step && want < J.order.length) continue; const c = J.order.slice(J.i, want).filter(q => !s.on[q]); J.i = want; for (const q of c) { s.on[q] = 1; s.hp[q] = 1; s.left++; } if (c.length) this.tell({ t: 'raise', b: id, c }); }
+      if (k >= 1 && J.i >= J.order.length) { this.flat = this.flat.filter(p => p[5] !== id); this.whole([id]); }
+    }
+  }
+  hire(id, s) { s.due = 0; const order = []; for (let c = 0; c < s.b.n; c++) if (s.b.in[c] && !s.on[c]) order.push(c); const lost = order.length; s.job = { at: this.t, T: workTime(s.b, lost), k: sizeOf(s.b, lost), order, i: 0 }; this.tell({ t: 'site', b: id, T: s.job.T, k: s.job.k, a: 0 }); }
+  /** send somebody to every broken building right now */
+  callout() { let n = 0; for (const [id, s] of [...this.S]) if (!s.job && s.left < s.b.cells) { s.due = 1; n++; } this.crews(1e9); return n; }
+  /** one crew at a time in front of neighbouring buildings: their trucks need the curb */
+  crowded(b) { for (const s of this.S.values()) if (s.job && Math.max(s.b.x0 - b.x1, b.x0 - s.b.x1, 0) + Math.max(s.b.z0 - b.z1, b.z0 - s.b.z1, 0) < 55) return true; return false; }
+  whole(L) { for (const id of L) this.S.delete(id); this.piles = this.piles.filter(p => !L.includes(p[7])); this.flat = this.flat.filter(p => !L.includes(p[5])); this.tell({ t: 'mend', b: L }); }
   clear() { this.S.clear(); this.falls = []; this.piles = []; this.flat = []; this.Q = []; this.idle = 1; }
 }
 /** a tall thing falling over from a slight lean: seconds until it has turned by a */

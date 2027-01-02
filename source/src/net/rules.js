@@ -22,9 +22,9 @@ export function autoWorld(k, now) {
 /** settings an owner may change, and what each may be */
 export const OWNER = {
   season: v => SEASONS.includes(v), weather: v => typeof v === 'string' && v.length < 20, hour: v => Number.isFinite(v) && v >= 0 && v < 24, clock: v => Number.isInteger(v) && v >= 0 && v < 4,
-  rain: v => Number.isFinite(v) && v >= 40 && v <= 160, snow: v => Number.isFinite(v) && v >= 40 && v <= 200, wind: v => Number.isFinite(v) && v >= 0 && v <= 200, hail: v => Number.isInteger(v) && v >= 0 && v < 3, change: v => Number.isInteger(v) && v >= 0 && v < 3, boats: v => Number.isFinite(v) && v >= 0 && v <= 100, mend: v => Number.isInteger(v) && v >= 0 && v < 4, real: v => v === 0 || v === 1,
+  rain: v => Number.isFinite(v) && v >= 40 && v <= 160, snow: v => Number.isFinite(v) && v >= 40 && v <= 200, wind: v => Number.isFinite(v) && v >= 0 && v <= 200, hail: v => Number.isInteger(v) && v >= 0 && v < 3, change: v => Number.isInteger(v) && v >= 0 && v < 3, boats: v => Number.isFinite(v) && v >= 0 && v <= 100, mend: v => Number.isInteger(v) && v >= 0 && v < 4, crew: v => v === 0 || v === 1, real: v => v === 0 || v === 1,
 };
-export const OWNER_START = { season: 'Summer', weather: 'Clear', hour: 14, clock: 2, rain: 100, snow: 100, wind: 100, hail: 1, change: 1, boats: 100, mend: 2, real: 0 };
+export const OWNER_START = { season: 'Summer', weather: 'Clear', hour: 14, clock: 2, rain: 100, snow: 100, wind: 100, hail: 1, change: 1, boats: 100, mend: 1, crew: 1, real: 0 };
 /** minutes until broken things are whole again: the owner's choice, ten on the automatic servers */
 export const MEND = [0, 5, 10, 20];
 

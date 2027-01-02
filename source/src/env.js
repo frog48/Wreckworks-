@@ -71,6 +71,16 @@ const SURF = {
 SURF.roof = SURF.wall; SURF.veh = `{ float up=normalize(vWN).y; roughnessFactor=mix(roughnessFactor,roughnessFactor*.55,uWet*.8); diffuseColor.rgb*=mix(1.,.9,uWet); float n2=nz(vWP.xz*.5,2); float s=smoothstep(.55,.85,up)*smoothstep(.1+.25*n2,.35+.25*n2,vSnow); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.80,.845,.91),s); roughnessFactor=mix(roughnessFactor,.9,s); metalnessFactor*=1.-s; gSnowK=s; }`;
 
 /** add weather, street light and far shadows to a standard material */
+/** a copy of a material whose things move in the wind: 'hang' swings below an arm 6.6 m up, 'post' bends and shivers on a pole. Everything near one place moves together */
+export function sway(mat, how) {
+  const m = mat.clone(), was = mat.onBeforeCompile, key = mat.customProgramCacheKey; m.onBeforeCompile = (s, r) => { was?.call(m, s, r); s.uniforms.uTime ||= U.uTime; s.uniforms.uWind ||= U.uWind; if (!/uniform vec2 uWind/.test(s.vertexShader)) s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform vec2 uWind;' + (/uniform float uTime/.test(s.vertexShader) ? '' : '\nuniform float uTime;')); s.vertexShader = s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+  { mat4 im_=mat4(1.);
+  #ifdef USE_INSTANCING
+  im_=instanceMatrix;
+  #endif
+  vec4 w_=modelMatrix*im_*vec4(transformed,1.); float k_=min(length(uWind)/9.,2.2),p_=dot(w_.xz,vec2(.021,.027)); vec2 d_=uWind/max(.01,length(uWind));
+  ${how === 'hang' ? 'float a_=max(0.,6.6-w_.y)*step(4.2,w_.y)*k_*(.05+.085*sin(uTime*2.1+p_)+.03*sin(uTime*4.7+p_*3.));' : 'float a_=w_.y*w_.y*k_*(.0035+.0045*sin(uTime*5.3+p_*2.)+.0022*sin(uTime*13.+p_*5.));'} mat3 r_=mat3(modelMatrix*im_); vec3 o_=vec3(d_.x*a_,0.,d_.y*a_); transformed+=vec3(dot(r_[0],o_)/dot(r_[0],r_[0]),dot(r_[1],o_)/dot(r_[1],r_[1]),dot(r_[2],o_)/dot(r_[2],r_[2])); }`); }; m.customProgramCacheKey = () => (key ? key.call(mat) : '') + 'sway' + how; return m;
+}
 export function patch(mat, kind, o = {}) {
   const before = mat.onBeforeCompile; mat.onBeforeCompile = (s, r) => {
     before?.call(mat, s, r); Object.assign(s.uniforms, U, o.uniforms || {}); const road = kind === 'road' || kind === 'dirt';
@@ -146,7 +156,7 @@ void main(){ vec3 d=normalize(vD); float y=max(d.y,0.); vec3 sd=normalize(uDir);
   ground(dt) {
     const S = this.S, G = this.G, k = dt * this.speed, winter = this.season === 'Winter', to = (key, goal, rate) => { G[key] += clamp(goal - G[key], -rate * k, rate * k); }, sunny = S.sun;
     const base = this.season === 'Spring' ? .30 : winter ? .12 : 0; if (S.rain > .02) { to('wet', Math.min(1, S.rain * 2.6), .045 + S.rain * .06); to('pud', clamp(.12 + S.rain * 1.0, 0, 1), .006 + S.rain * .012); } else { to('wet', base, .010 + .012 * sunny); to('pud', { Spring: .58, Fall: .56 }[this.season] || 0, .004 + .004 * sunny); }
-    if (S.snow > .02) { to('snow', 1, .0075 * S.snow); to('road', 1, .0052 * S.snow); } else { to('snow', winter ? Math.max(.55, G.snow > .62 ? .62 : G.snow) : 0, winter ? (G.snow < .55 ? .02 : .0012) : .035); to('road', winter ? .10 : 0, winter ? .0022 : .04); } if (!winter && G.snow > .03) G.wet = Math.max(G.wet, .6);
+    if (S.snow > .02) { to('snow', 1, .0075 * S.snow); to('road', winter && this.hour > 5.5 && this.hour < 11 ? .36 : 1, .0052 * S.snow * (G.road > .36 && this.hour > 5.5 && this.hour < 11 ? 2.5 : 1)); } else { to('snow', winter ? Math.max(.55, G.snow > .62 ? .62 : G.snow) : 0, winter ? (G.snow < .55 ? .02 : .0012) : .035); to('road', winter ? .10 : 0, winter ? .0022 : .04); } if (!winter && G.snow > .03) G.wet = Math.max(G.wet, .6);
     to('ice', winter ? clamp(.35 + S.rain * 1.6 + (S.hail ? .2 : 0), 0, 1) : 0, .012);
   }
   update(dt, focus, cam) {

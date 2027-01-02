@@ -69,6 +69,9 @@ Admins are the list `ADMINS` in `src/net/names.js`; the key of each comes from t
 ## Midtown (Realism Update part 3)
 `src/midtown.js` holds everything between z 1640 and 1990: `midRoads` (streets), `midFill` (blocks), `mzone` (zones), Harbor Park, theatre row, market, school, and `underLoop` (parking, courts, murals under I-43). After any change to the city plan run `node tools/table.mjs` and `node tools/streets.mjs`.
 
+## Repair crews, plows, sweepers
+Setting `crew` (0 pops back, 1 crew; room setting too) with `mend` minutes. `net/ruin.js` crews()/hire()/callout() decide and send site, clear, raise, quit, mend; `net/site.js` (shared with the server) says who comes and where they park; `crew.js` only draws. Fleet models works/plow/sweeper are at the end of fleetspec.js: run tools/streets.mjs after any fleet change. `chooseAt()` in net/mix.js sends plows (winter 4:30-10, or while it snows) and sweepers (3:30-7:30). `sway()` in env.js moves traffic lights and street signs.
+
 ## On foot (Realism Update part 11)
 `foot.on` means the car body is Fixed and `me`/camera/streaming follow `foot.p`; `down()` is silent then, use `raw()`. Online the server keeps `p.walk` and centres traffic and people there.
 
@@ -92,7 +95,7 @@ Admins are the list `ADMINS` in `src/net/names.js`; the key of each comes from t
 - [x] 8 Paint shades (v47): `tint.js`, one text in the build (`mix`), slot `mix` on every vehicle; shades + picker on paint, roof, stripe, rims, calipers, trim; hood, two-tone, pearl, shift, neon; flake, gloss, clear coat
 - [x] 9 Keeli admin account (key only in Railway, KEELI_KEY; at least 20 characters. `/health` shows `admins.keeli`: ready, nokey, unusable or taken)
 - [x] 10 Extras and modes: extras.js (replay 8, photo 9, score, controller, keys, quick messages), modes.js (race, deliveries, jumps, tower, derby, chase), rigs.js (shop slot `rig` on pickups: crane, blade, digger, dump, hose; key H)
-- [x] 11 More realism: foot.js (E in and out, walk, sit, elevators, trains, take parked cars; server messages foot/take), alive.js (pigeons, gulls, dogs, cats, deer, roof flags, airliner, stand smoke, car radios, park evenings, hydrant floods, gas fires, police road closures). Skipped: rubble crews (the city mends itself on a timer), street sweepers, swaying signs
+- [x] 11 More realism: foot.js (E in and out, walk, sit, elevators, trains, take parked cars; server messages foot/take), alive.js (pigeons, gulls, dogs, cats, deer, roof flags, airliner, stand smoke, car radios, park evenings, hydrant floods, gas fires, police road closures). Rubble crews, sweepers and swaying signs came in v52
 - [x] Source files saved in the repo (`source/`, by w/source.sh, which stops if it finds a key)
 
 ## Known limits
