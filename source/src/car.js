@@ -83,7 +83,7 @@ export class Car {
   /** Take on a (new) set of parts: everything drawn for the old set is thrown away, the car itself stays where it is. */
   load(model) {
     this.dirt?.leave();
-    if (this.hosts) { for (const h of Object.values(this.hosts)) { this.inner.remove(h.group); h.bufs.forEach(b => { b.g.dispose(); if (h.uniforms) b.mesh.material.dispose(); }); } for (const w of this.wheels) { this.inner.remove(w.root); for (const l of Object.values(w.meshes)) for (const m of l) { m.mesh.geometry.dispose(); if (m.own) m.mesh.material.dispose(); } } }
+    this.plan_ = (this.plan_ || 0) + 1; if (this.hosts) { for (const h of Object.values(this.hosts)) { this.inner.remove(h.group); h.bufs.forEach(b => { b.g.dispose(); if (h.uniforms) b.mesh.material.dispose(); }); } for (const w of this.wheels) { this.inner.remove(w.root); for (const l of Object.values(w.meshes)) for (const m of l) { m.mesh.geometry.dispose(); if (m.own) m.mesh.material.dispose(); } } }
     this.model = model; this.body = model.body || { panels: model.panels, geo: model.geo, piv: {} }; this.PD = this.body.panels; this.GD = model.glass || GLASS; this.geo = this.body.geo; this.areaTotal = this.breakable = null; this.dirty = null; this.bike = !!model.bike; this.geoB = model.geoB; this.AR = this.bike ? BIKE_AREAS : AREAS;
     this.pieces = model.pieces; this.mats = Object.fromEntries(model.materials.map(m => [m.name, m]));
     for (const p of this.pieces) { const id = p.a + ':' + p.n; p.panel = Object.keys(this.PD).find(k => this.PD[k].match.test(id)) || null; if (p.cat === '07' || p.a === 'Axle_Shafts') p.panel = null; }

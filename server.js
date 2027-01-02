@@ -3872,7 +3872,7 @@ var import_websocket = __toESM(require_websocket(), 1);
 var import_websocket_server = __toESM(require_websocket_server(), 1);
 
 // src/net/build.js
-var BUILD = "eeedb5714080";
+var BUILD = "a365c7653789";
 
 // src/net/places.js
 var SPEED_PTS = [[-120, 100], [-20, 100], [80, 100], [150, 96], [208, 72], [238, 22], [232, -40], [206, -96], [170, -148], [166, -204], [148, -262], [92, -306], [10, -330], [-100, -340], [-210, -336], [-310, -326], [-384, -304], [-418, -256], [-396, -208], [-338, -196], [-262, -200], [-196, -186], [-160, -146], [-168, -98], [-218, -66], [-292, -66], [-372, -60], [-446, -34], [-484, 20], [-470, 72], [-414, 98], [-330, 100], [-220, 100]];
@@ -12963,6 +12963,19 @@ var Life = class extends Drivers {
     }
   }
   /** a parked car that somebody touched becomes one of ours */
+  /** somebody on foot gets into a parked car: it is theirs, so it leaves the street for everyone */
+  take(p, i) {
+    const q = PARKED[i], id = PARK0 + i;
+    if (!q || q[3] > q[2] || this.towed.has(id) || hyp(q[0] - p.walk[0], q[1] - p.walk[2]) > 14) return;
+    const c = this.id.get(id);
+    if (c) {
+      c.gone = 1;
+      this.remove(c);
+      this.cars = this.cars.filter((k) => k !== c);
+    }
+    this.towed.set(id, this.t);
+    this.home.all({ t: "towed", l: [id] });
+  }
   parked(id) {
     const q = PARKED[id - PARK0];
     if (!q || q[3] > q[2] || this.towed.has(id)) return null;
@@ -13885,7 +13898,7 @@ var Life = class extends Drivers {
       if (!s || !p.ws || !p.life) continue;
       const age = clamp9((now - s.at) / 1e3, 0, 0.4);
       p.at = s;
-      E.push(p.eye = { x: s.x + s.v[0] * age, z: s.z + s.v[2] * age, y: s.y, v: s.v, p, quiet: p.life.off });
+      E.push(p.eye = p.walk && !D ? { x: p.walk[0], z: p.walk[2], y: p.walk[1], v: [0, 0, 0], p, quiet: p.life.off } : { x: s.x + s.v[0] * age, z: s.z + s.v[2] * age, y: s.y, v: s.v, p, quiet: p.life.off });
     }
     const live = E.filter((e) => !e.quiet);
     if (!E.length) return;
@@ -13908,6 +13921,7 @@ var Life = class extends Drivers {
       const s = p.st;
       if (!s || p.riding || !p.ws || s.f & 32768) continue;
       const q = s.q, fx = 1 - 2 * (q[1] * q[1] + q[2] * q[2]), fz = 2 * (q[0] * q[2] - q[3] * q[1]), l = hyp(fx, fz) || 1, age = clamp9((now - s.at) / 1e3, 0, 0.4), x = s.x + s.v[0] * age, z2 = s.z + s.v[2] * age, tank = p.tank;
+      if (p.walk && p.walk[1] < 3) put({ player: 1, x: p.walk[0], z: p.walk[2], vx: 0, vz: 0, fx: 1, fz: 0, hl: 0.4, hw: 0.4 });
       if (s.y < 12) put({ player: 1, x, z: z2, vx: s.v[0], vz: s.v[2], fx: fx / l, fz: fz / l, hl: tank ? 3.9 : 2.3, hw: tank ? 1.8 : 0.95 });
       threat({ player: 1, x, z: z2, y: s.y - 0.5, vx: s.v[0], vz: s.v[2], v: hyp(s.v[0], s.v[2]), yaw: Math.atan2(-fz, fx), hl: tank ? 3.9 : 2.3, hw: tank ? 1.8 : 0.97 });
     }
@@ -14638,6 +14652,33 @@ var Room = class {
         return this.damage(p, m);
       case "rebuild":
         return this.rebuild(p);
+      case "foot": {
+        const n = Date.now();
+        if (!p.st || n - (p.footAt || 0) < 70 && m.k >= 0) return;
+        p.footAt = n;
+        if (!(m.k >= 0)) {
+          p.walk = null;
+          for (const q of this.players.values()) if (q !== p && q.ws) q.send({ t: "foot", id: p.id, k: -1 });
+          return;
+        }
+        if (!Array.isArray(m.p) || m.p.length !== 3 || !m.p.every((v) => Number.isFinite(v) && Math.abs(v) < 12e3) || !Number.isFinite(m.y) || !Number.isFinite(m.a) || m.k > 3) return;
+        p.walk = m.p;
+        for (const q of this.players.values()) if (q !== p && q.ws) q.send({ t: "foot", id: p.id, p: m.p, y: m.y, a: Math.min(2, Math.max(0, m.a)), k: m.k | 0 });
+        return;
+      }
+      case "take": {
+        const n = Date.now();
+        if (!p.walk || n - (p.takeAt || 0) < 3e3 || !Number.isInteger(m.id)) return;
+        p.takeAt = n;
+        return this.life?.take(p, m.id);
+      }
+      case "rig": {
+        const n = Date.now();
+        if (!p.st || n - (p.rigAt || 0) < 150 || !Number.isFinite(m.y) || !Number.isFinite(m.p)) return;
+        p.rigAt = n;
+        for (const q of this.players.values()) if (q !== p && q.ws) q.send({ t: "rig", id: p.id, on: m.on ? 1 : 0, y: +m.y.toFixed(2), p: +m.p.toFixed(2) });
+        return;
+      }
       case "quick": {
         const n = Date.now();
         if (!Number.isInteger(m.k) || m.k < 0 || m.k > 13 || n - (p.quickAt || 0) < 800) return;

@@ -78,12 +78,12 @@ export class Debris {
       const col = this.world.createCollider(d, body); this.handles.add(col.handle); return col;
     });
     root.position.copy(world); root.quaternion.copy(ctx.q); this.scene.add(root);
-    this.list.push({ root, body, colliders, n: group.length, age: 0, rest: 0, vy: 0, mass: body.mass(), ghost: true, pieces: group, c, car, v: vel.clone(), gen: ctx.gen || 0 });
+    this.list.push({ root, body, colliders, n: group.length, age: 0, rest: 0, vy: 0, mass: body.mass(), ghost: true, pieces: group, c, car, plan: car.plan_, v: vel.clone(), gen: ctx.gen || 0 });
   }
 
   /** a landed or struck chunk comes apart along its own brick connections */
   split(d, hit) {
-    if (d.whole) return false;      // broken off a car that has been swapped since: its plan is gone
+    if (d.whole || d.plan !== d.car.plan_) return false;      // broken off a car that has been swapped since: its plan is gone
     const B = d.car.bonds, inside = new Map(d.pieces.map(p => [p.i, p])), nm = new THREE.Vector3().randomDirection(), k = Math.min(.6, hit * .035), seen = new Set(), out = [];
     d.cut ||= new Set(); for (const p of d.pieces) for (const b of d.car.adj[p.i]) { const o = inside.get(B[b].a === p.i ? B[b].b : B[b].a); if (!o || !B[b].ok) continue; if ((p.c.clone().sub(d.c).dot(nm) > 0) !== (o.c.clone().sub(d.c).dot(nm) > 0) || (p.i < o.i && Math.random() < k)) d.cut.add(b); }
     for (const p of d.pieces) { if (seen.has(p.i)) continue; const g = [], st = [p]; seen.add(p.i); while (st.length) { const x = st.pop(); g.push(x); for (const b of d.car.adj[x.i]) { if (!B[b].ok || d.cut.has(b)) continue; const o = inside.get(B[b].a === x.i ? B[b].b : B[b].a); if (o && !seen.has(o.i)) { seen.add(o.i); st.push(o); } } } out.push(g); }

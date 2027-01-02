@@ -69,6 +69,9 @@ Admins are the list `ADMINS` in `src/net/names.js`; the key of each comes from t
 ## Midtown (Realism Update part 3)
 `src/midtown.js` holds everything between z 1640 and 1990: `midRoads` (streets), `midFill` (blocks), `mzone` (zones), Harbor Park, theatre row, market, school, and `underLoop` (parking, courts, murals under I-43). After any change to the city plan run `node tools/table.mjs` and `node tools/streets.mjs`.
 
+## On foot (Realism Update part 11)
+`foot.on` means the car body is Fixed and `me`/camera/streaming follow `foot.p`; `down()` is silent then, use `raw()`. Online the server keeps `p.walk` and centres traffic and people there.
+
 ## Speed (Realism Update part 2)
 - `cull.js`: big whole buildings (from `net/citytab.js`; damaged ones do not count) are painted into a 192 x 108 depth picture each frame; city meshes, cars and people behind them go to layer HID (not drawn, still in the shadow pass and window mirrors). Only drawing stops. `game.cull.on = false` turns it off for comparison.
 - `chunks.js`: `thin()` gives mirrors a light city; near details and trees fade by dither (`uFadeN`, `uFadeT`). People and trees cast shadows with a simpler shape (`userData.shade`, `crowd.sh`); cars and signals only near the player (`nS`). Wheels have a third, 60-triangle version.
@@ -88,7 +91,8 @@ Admins are the list `ADMINS` in `src/net/names.js`; the key of each comes from t
 - [x] 7 Graphics (v46): film curve + grade (CustomToneMapping in main.js), sun up / sky light down (env.js), half the haze, less than half the motion blur, calmer glass glints, natural skin, bags, phones, coffee, umbrellas in the rain, joggers. Wheel hitboxes follow the lift (`rimsAt`, others.js rims), front and rear hulls reach out to armor bumpers
 - [x] 8 Paint shades (v47): `tint.js`, one text in the build (`mix`), slot `mix` on every vehicle; shades + picker on paint, roof, stripe, rims, calipers, trim; hood, two-tone, pearl, shift, neon; flake, gloss, clear coat
 - [x] 9 Keeli admin account (key only in Railway, KEELI_KEY; at least 20 characters. `/health` shows `admins.keeli`: ready, nokey, unusable or taken)
-- [ ] 10 Extras and modes
+- [x] 10 Extras and modes: extras.js (replay 8, photo 9, score, controller, keys, quick messages), modes.js (race, deliveries, jumps, tower, derby, chase), rigs.js (shop slot `rig` on pickups: crane, blade, digger, dump, hose; key H)
+- [~] 11 More realism: foot.js done (E in and out, walk, sit, elevators, trains, take parked cars; server messages foot/take). Left: services, living day, damage effects, weather, animals, small touches
 - [ ] 11 More realism (walking first)
 - [x] Source files saved in the repo (`source/`, by w/source.sh, which stops if it finds a key)
 

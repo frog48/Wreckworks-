@@ -12,6 +12,8 @@ const clamp = (v, a, b) => v < a ? a : v > b ? b : v, len = (x, z) => Math.sqrt(
 
 /** a building's grid, worked out once from its line in the table */
 const KNOWN = new Map();
+/** every building's outline, cheap to walk through: f(id, [x0, z0, x1, z1, y0, y1]) */
+export const eachPlot = f => TAB.forEach((r, i) => f(i, r));
 export function frame(id) {
   let b = KNOWN.get(id); if (b) return b; const r = TAB[id]; if (!r) return null; const [x0, z0, x1, z1, y0, y1, m, nx, nz, nf, parts, fuel] = r; b = { id, x0, z0, x1, z1, y0, y1, m, M: MATERIAL[m], nx, nz, nf, fuel, dx: (x1 - x0) / nx, dz: (z1 - z0) / nz, dy: (y1 - y0) / nf, n: nx * nz * nf, x: (x0 + x1) / 2, z: (z0 + z1) / 2, h: y1 - y0 };
   const S = b.in = new Uint8Array(b.n); let n = 0; for (let f = 0; f < nf; f++) for (let k = 0; k < nz; k++) for (let i = 0; i < nx; i++) { const x = x0 + (i + .5) * b.dx, z = z0 + (k + .5) * b.dz, y = y0 + (f + .5) * b.dy; if (!parts || parts.some(p => x > p[0] - .3 && x < p[2] + .3 && z > p[1] - .3 && z < p[3] + .3 && y > p[4] - .3 && y < p[5] + .3)) { S[(f * nz + k) * nx + i] = 1; n++; } }
